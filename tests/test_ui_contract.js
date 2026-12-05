@@ -323,3 +323,21 @@ test('pagu biaya dan contoh gaya: elemen ada dan muatan disusun eksplisit', () =
   assert.match(business, /id="pagu-note"/, 'catatan pagu biaya ada di halaman usaha');
   assert.match(businessJs, /\/examples/, 'antarmuka memanggil endpoint contoh gaya');
 });
+test('pembaca batas biaya di antarmuka sama dengan aturan server', () => {
+  assert.equal(UI.parseUsdLimit('Rp 25,5'), 25.5);
+  assert.equal(UI.parseUsdLimit('1.500'), 1500);
+  assert.equal(UI.parseUsdLimit('$25'), 25);
+  assert.equal(UI.parseUsdLimit(''), null, 'kosong berarti tanpa batas');
+  assert.throws(() => UI.parseUsdLimit('dua puluh'), /angka dolar/, 'angka ngawur ditolak sebelum dikirim');
+  assert.throws(() => UI.parseUsdLimit('0,1'), /wajar/, 'batas terlalu kecil ditolak');
+  assert.equal(UI.warnPercent('85'), 85);
+  assert.equal(UI.warnPercent(''), null, 'kosong berarti tidak mengubah');
+  assert.throws(() => UI.warnPercent('12'), /antara 50 dan 99/, 'persen di luar 50-99 ditolak');
+
+  const dasar = {user_name: 'Bos', default_model: 'openai/gpt-4.1-mini', llm_mode: 'mock', mode_locked: false, api_key: ''};
+  assert.equal(UI.settingsPayload({...dasar, biaya_batas: '25,5'}).biaya_batas_usd, '25.50', 'disimpan kanonik dua desimal');
+  assert.equal(UI.settingsPayload({...dasar, biaya_batas: '25'}).biaya_batas_usd, '25', 'angka bulat tanpa desimal');
+  assert.equal(UI.settingsPayload({...dasar, biaya_batas: ''}).biaya_batas_usd, '', 'kosong menghapus batas');
+  assert.equal(UI.settingsPayload({...dasar, biaya_peringatan: ' 90 % '}).biaya_peringatan_persen, '90');
+  assert.throws(() => UI.settingsPayload({...dasar, biaya_batas: 'seribu'}), /angka dolar/);
+});

@@ -82,6 +82,24 @@ app.include_router(business.router)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
+@app.middleware('http')
+async def security_headers(request, call_next):
+    """Header keamanan dasar untuk semua respons.
+
+    Aplikasi ini berjalan lokal, tetapi jendela peramban tetap bisa dibuka dari
+    halaman lain: tolak penyamaran tipe (nosniff), larang tampil di dalam bingkai
+    (anti-clickjacking), dan jangan bocorkan alamat halaman ke situs luar.
+    Jawaban API tidak disimpan di cache peramban karena memuat data usaha pengguna.
+    """
+    response = await call_next(request)
+    response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    response.headers.setdefault('X-Frame-Options', 'DENY')
+    response.headers.setdefault('Referrer-Policy', 'same-origin')
+    if request.url.path.startswith('/api/'):
+        response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_error(request, exc):
     # Do not echo request input: a malformed settings body may contain a key.

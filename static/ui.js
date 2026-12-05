@@ -40,14 +40,46 @@
     for (const m of [...(snapshot || []), ...(concurrent || [])]) if (m && m.id != null) items.set(String(m.id), m);
     return [...items.values()].sort((a, b) => Number(a.id) - Number(b.id));
   }
+  // Pembaca angka batas biaya: aturannya harus sama persis dengan app/config.py.
+  function parseUsdLimit(raw) {
+    const original = String(raw == null ? '' : raw).trim();
+    const text = original.replace(/\s/g, '').replace(/Rp|rp|IDR|idr|USD|usd|\$/g, '');
+    if (!text) {
+      if (original) throw new Error('Batas biaya harus berupa angka dolar, misalnya 25 atau 25.50.');
+      return null;
+    }
+    const normalized = text.includes(',') ? text.replace(/\./g, '').replace(',', '.')
+      : /^\d{1,3}(\.\d{3})+$/.test(text) ? text.replace(/\./g, '') : text;
+    const value = Number(normalized);
+    if (!Number.isFinite(value)) throw new Error('Batas biaya harus berupa angka dolar, misalnya 25 atau 25.50.');
+    if (value < 0.5 || value > 10000) throw new Error('Batas biaya wajar antara 0,50 dan 10.000 dolar per bulan.');
+    return value;
+  }
+
+  function warnPercent(raw) {
+    const text = String(raw == null ? '' : raw).trim().replace(/%/g, '').replace(/\s/g, '');
+    if (!text) return null;
+    if (!/^\d{1,2}$/.test(text)) throw new Error('Persen peringatan harus angka bulat, misalnya 80.');
+    const value = Number(text);
+    if (value < 50 || value > 99) throw new Error('Persen peringatan antara 50 dan 99.');
+    return value;
+  }
+
   function settingsPayload(values) {
     if (!['mock', 'live'].includes(values.llm_mode)) throw new Error('Mode harus Simulasi atau Live.');
     if (!values.mode_locked && values.llm_mode === 'live' && values.confirm_live !== true) throw new Error('Live membutuhkan konfirmasi biaya.');
     const result = {user_name: String(values.user_name || '').trim(), default_model: String(values.default_model || '').trim()};
     if (!values.mode_locked) result.llm_mode = values.llm_mode;
     if (values.api_key && values.api_key.trim()) result.api_key = values.api_key.trim();
-    if (values.biaya_batas !== undefined) result.biaya_batas_usd = String(values.biaya_batas || '').trim();
-    if (values.biaya_peringatan !== undefined) result.biaya_peringatan_persen = String(values.biaya_peringatan || '').trim();
+    if (values.biaya_batas !== undefined) {
+      // Kosong = tanpa batas; angka disimpan dalam bentuk kanonik (sama dengan server).
+      const batas = parseUsdLimit(values.biaya_batas);
+      result.biaya_batas_usd = batas == null ? '' : (Number.isInteger(batas) ? String(batas) : batas.toFixed(2));
+    }
+    if (values.biaya_peringatan !== undefined && String(values.biaya_peringatan || '').trim()) {
+      const ambang = warnPercent(values.biaya_peringatan);
+      if (ambang != null) result.biaya_peringatan_persen = String(ambang);
+    }
     if (!values.mode_locked && values.confirm_live === true) result.confirm_live = true;
     return result;
   }
@@ -73,5 +105,5 @@
     return html;
   }
   async function afterPending(pending, action) { if (pending) await pending; return action(); }
-  return { escapeHtml, markdown, reconcileMessages, settingsPayload, agentPayload, TOOLS, number, money, usageMetrics, afterPending };
+  return { escapeHtml, markdown, reconcileMessages, settingsPayload, parseUsdLimit, warnPercent, agentPayload, TOOLS, number, money, usageMetrics, afterPending };
 });

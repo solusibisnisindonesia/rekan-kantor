@@ -13,9 +13,13 @@ import time
 import urllib.error
 import urllib.request
 import webbrowser
-from app import __version__
 
 ROOT = Path(__file__).resolve().parent
+
+# Samakan dengan app.__version__ setiap kali versi aplikasi naik.
+# Launcher sengaja berdiri sendiri tanpa mengimpor aplikasi: bila aplikasi gagal dimuat
+# (dependensi belum lengkap), launcher tetap bisa memberi pesan yang jelas.
+VERSI_DIHARAPKAN = '1.4.0'
 
 
 def port_in_use(host, port):
@@ -30,7 +34,7 @@ def health_ok(url):
     try:
         with urllib.request.urlopen(url.rstrip('/') + '/api/health', timeout=1) as response:
             data = json.load(response)
-        return isinstance(data, dict) and data.get('ok') is True and data.get('version') == __version__
+        return isinstance(data, dict) and data.get('ok') is True and data.get('version') == VERSI_DIHARAPKAN
     except (OSError, ValueError, urllib.error.URLError):
         return False
 

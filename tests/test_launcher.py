@@ -16,6 +16,11 @@ class LauncherTests(unittest.TestCase):
     def test_launcher_file_is_present(self):
         self.assertTrue((ROOT / 'launcher.py').is_file(), 'readiness-aware launcher missing')
 
+    def test_nomor_versi_launcher_sejalan_dengan_aplikasi(self):
+        """Launcher tidak mengimpor aplikasi, jadi nomor versinya harus dijaga uji ini."""
+        self.assertEqual(self.load().VERSI_DIHARAPKAN, __version__,
+                         'samakan VERSI_DIHARAPKAN di launcher.py dengan app.__version__')
+
     def load(self):
         spec = importlib.util.spec_from_file_location('ks_launcher', ROOT / 'launcher.py')
         m = importlib.util.module_from_spec(spec)

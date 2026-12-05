@@ -6,6 +6,9 @@
 - **Contoh gaya saya.** Setujui satu versi naskah, lalu tekan **Pakai sebagai contoh gaya**. Naskah berikutnya (mode AI) mengikuti gaya tulisan itu — panjang kalimat, sapaan, dan kerangkanya — tanpa menyalin isinya. Maksimal 5 contoh, bisa dicabut kapan saja; mencabut contoh tidak menghapus naskahnya.
 - **Uji otomatis di GitHub** (`.github/workflows/uji.yml`): `unittest discover` (52 uji), `tests/check.py` (31 pemeriksaan), dan uji antarmuka Node (34 uji) berjalan pada setiap dorongan dan permintaan tarik. Sebelumnya uji hanya berjalan bila dijalankan manual.
 - **Nomor versi versi gratis ini berdiri sendiri** (ditampilkan di `/api/health` dan panel aplikasi) dan tidak mengikuti versi layanan privat.
+- **Pengamanan menyeluruh** (hasil tinjauan berkas bersama dengan versi layanan): header keamanan dasar pada setiap jawaban (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`), jawaban API tidak disimpan di cache peramban, dan pesan galat 422 tetap tidak memantulkan isian pengguna. Uji baru: `tests/test_keamanan_http.py`.
+- **Antarmuka memeriksa batas biaya sebelum mengirim** (`parseUsdLimit`, `warnPercent`): angka ngawur ditolak lebih awal dengan pesan yang sama seperti server, dan nilai disimpan dalam bentuk kanonik.
+- **Launcher tidak lagi mengimpor aplikasi** (`VERSI_DIHARAPKAN`): bila aplikasi gagal dimuat, launcher tetap bisa memberi pesan yang jelas. Ada uji yang menjaga nomor versinya sejalan dengan aplikasi.
 - **README**: bagian "Contoh gaya saya", "Batas biaya AI", dan "Kalau ingin dibantu" (layanan pemasangan, pelatihan, operasi, pemisahan data — yang ditawarkan jasa, bukan lisensi).
 
 ## 1.3.0 — Nama baru: Rekan Kantor

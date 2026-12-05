@@ -72,6 +72,7 @@ Jika server dijalankan dengan `LLM_MODE=mock`, Live dikunci sampai server dihent
 - Kunci API yang diisi melalui Setelan disimpan di database lokal dan **belum dienkripsi sebagai vault**. Jangan membagikan database, `.env`, atau cadangan privat.
 - Untuk mencadangkan, **hentikan aplikasi terlebih dahulu**, kemudian salin seluruh folder `data` ke tempat privat. Untuk memulihkan, hentikan aplikasi dan kembalikan folder cadangan dari versi yang cocok.
 - Aplikasi mendengarkan `127.0.0.1` secara default. Aplikasi ini ditujukan untuk komputer pribadi dan belum untuk akses internet publik.
+- Jawaban API **tidak disimpan di cache peramban** (memuat data usaha Anda), dan halamannya **menolak ditampilkan di dalam bingkai** situs lain (anti-clickjacking).
 
 GitHub publik membagikan kode aplikasi. Setiap orang menjalankan salinannya sendiri. Tidak ada pendaftaran pelanggan, langganan, atau konsol pengelola pelanggan pada versi ini.
 
