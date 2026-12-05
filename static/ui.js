@@ -65,6 +65,38 @@
     return value;
   }
 
+  // Naskah untuk WhatsApp: penanda markdown drap dibersihkan agar enak dibaca di WhatsApp,
+  // tanpa mengubah isi kalimatnya. Judul jadi teks biasa; tebal memakai gaya WhatsApp (*tebal*);
+  // penanda miring (_..._) memang sudah sama dengan WhatsApp sehingga dibiarkan.
+  function whatsappText(text) {
+    const bersih = String(text == null ? '' : text)
+      .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+      .replace(/\*\*([^*\n]+)\*\*/g, '*$1*')
+      .trim();
+    // Hanya bagian "Naskah siap ditinjau" yang layak dikirim ke pelanggan. Bagian lain
+    // (ringkasan brief, pesan utama, petunjuk kanal, ajakan, kelengkapan data) adalah catatan kerja.
+    const baris = bersih.split('\n');
+    const awal = baris.findIndex(item => /^naskah siap ditinjau\s*$/i.test(item.trim()));
+    if (awal >= 0) {
+      const isi = [];
+      for (let i = awal + 1; i < baris.length; i++) {
+        if (/^(ringkasan brief|pesan utama|petunjuk kanal|naskah siap ditinjau|ajakan pelanggan|kelengkapan data|bagian bertanda)/i.test(baris[i].trim())) break;
+        isi.push(baris[i]);
+      }
+      const hasil = isi.join('\n').trim();
+      if (hasil) return hasil;
+    }
+    // Gaya draf berbeda: pakai seluruh naskah tanpa catatan penutup internal.
+    return bersih.replace(/\n*bagian bertanda[\s\S]*$/i, '').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  // Tautan WhatsApp siap-kirim: naskah dibawa di dalam tautan, sehingga pemilik tinggal
+  // memilih kontak atau grup lalu menekan Kirim. Tanpa API, tanpa biaya, tanpa kirim otomatis.
+  function whatsappLink(text) {
+    const isi = whatsappText(text);
+    return isi ? 'https://wa.me/?text=' + encodeURIComponent(isi) : '';
+  }
+
   function settingsPayload(values) {
     if (!['mock', 'live'].includes(values.llm_mode)) throw new Error('Mode harus Simulasi atau Live.');
     if (!values.mode_locked && values.llm_mode === 'live' && values.confirm_live !== true) throw new Error('Live membutuhkan konfirmasi biaya.');
@@ -105,5 +137,5 @@
     return html;
   }
   async function afterPending(pending, action) { if (pending) await pending; return action(); }
-  return { escapeHtml, markdown, reconcileMessages, settingsPayload, parseUsdLimit, warnPercent, agentPayload, TOOLS, number, money, usageMetrics, afterPending };
+  return { escapeHtml, markdown, reconcileMessages, settingsPayload, parseUsdLimit, warnPercent, agentPayload, TOOLS, number, money, usageMetrics, afterPending, whatsappText, whatsappLink };
 });

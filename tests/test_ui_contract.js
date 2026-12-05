@@ -341,3 +341,33 @@ test('pembaca batas biaya di antarmuka sama dengan aturan server', () => {
   assert.equal(UI.settingsPayload({...dasar, biaya_peringatan: ' 90 % '}).biaya_peringatan_persen, '90');
   assert.throws(() => UI.settingsPayload({...dasar, biaya_batas: 'seribu'}), /angka dolar/);
 });
+test('kirim lewat WhatsApp: hanya naskah siap kirim, hanya untuk versi disetujui', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../static/business.html'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../static/business.js'), 'utf8');
+
+  assert.equal(typeof UI.whatsappLink, 'function', 'pembuat tautan tersedia di ui.js bersama');
+  assert.equal(UI.whatsappLink(''), '', 'naskah kosong tidak menghasilkan tautan');
+  assert.equal(UI.whatsappLink('   '), '', 'spasi saja dianggap kosong');
+  const naskah = 'Halo! Nasi kotak Rp25.000.\nPesan H-1.';
+  assert.equal(decodeURIComponent(UI.whatsappLink(naskah).split('text=')[1]), naskah,
+    'naskah utuh setelah dibuka, termasuk baris baru');
+
+  // Yang dikirim ke pelanggan hanya bagian "Naskah siap ditinjau", bukan catatan kerja draf.
+  const draf = 'Ringkasan brief\n- Produk: nasi kotak\nNaskah siap ditinjau\n**Paket hemat** nasi kotak Rp25.000.\n'
+    + 'Ajakan pelanggan\nTulis satu ajakan di akhir.\nKelengkapan data\n- Semua kolom terisi.';
+  assert.equal(UI.whatsappText(draf), '*Paket hemat* nasi kotak Rp25.000.',
+    'hanya isi bagian siap ditinjau, dengan tebal gaya WhatsApp');
+  assert.doesNotMatch(UI.whatsappText(draf), /Ringkasan brief|Ajakan pelanggan|Kelengkapan data/,
+    'catatan kerja tidak ikut dikirim ke pelanggan');
+  assert.equal(UI.whatsappText('Halo! Promo hari ini.'), 'Halo! Promo hari ini.', 'naskah polos tetap bisa dikirim');
+
+  assert.match(html, /id="send-wa"/, 'tautan Kirim lewat WhatsApp ada di aksi draf');
+  assert.match(html, /id="send-wa"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/,
+    'tautan biasa dibuka di tab baru tanpa akses balik (tidak bisa diblokir popup)');
+  assert.match(html, /ui\.js/, 'halaman usaha memuat ui.js untuk pembantu bersama');
+  assert.match(html, /tidak mengirim apa pun sendiri/, 'halaman menjelaskan bahwa manusia yang menekan Kirim');
+  assert.match(js, /U\.whatsappLink\(latest\(\)\.content\)/, 'tautan memakai isi versi terbaru');
+  assert.match(js, /const U = window\.SobisUI;/, 'business.js mengambil pembantu dari ui.js (nama global SobisUI)');
+  assert.match(js, /if \(\$\('send-wa'\)\.getAttribute\('aria-disabled'\) === 'true'\)/,
+    'klik saat belum disetujui dicegah dengan penjelasan');
+});

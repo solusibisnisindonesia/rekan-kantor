@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light"><title>Rekan Kantor — Asisten usaha Anda</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="/static/business.css">
+<script src="/static/ui.js" defer></script>
 <script src="/static/business.js" defer></script>
 </head>
 <body>
@@ -39,7 +40,7 @@
 <div id="draft-panel" hidden><div class="draft-meta"><span id="draft-source" class="badge"></span><span id="draft-state" class="badge"></span></div><p id="draft-context" class="hint"></p>
 <label class="editor-label" for="draft-content">Naskah promosi <small>Bisa Anda edit langsung</small></label><textarea id="draft-content" rows="12" maxlength="16000" spellcheck="false"></textarea>
 <p id="draft-hint" class="hint">Periksa harga, klaim, kontak, dan periode penawaran.</p>
-<div class="draft-actions"><button id="save-revision" class="secondary" disabled>Simpan revisi</button><button id="approve">Setujui naskah</button><button id="use-style" class="secondary" disabled>Pakai sebagai contoh gaya</button></div>
+<div class="draft-actions"><button id="save-revision" class="secondary" disabled>Simpan revisi</button><button id="approve">Setujui naskah</button><button id="use-style" class="secondary" disabled>Pakai sebagai contoh gaya</button><a id="send-wa" class="button secondary" role="button" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true">Kirim lewat WhatsApp</a></div><p class="hint">WhatsApp terbuka di tab baru dengan naskah yang sudah disetujui. Pilih kontak atau grup, periksa sekali lagi, lalu tekan <strong>Kirim</strong> di WhatsApp — aplikasi ini tidak mengirim apa pun sendiri.</p>
 <div class="export-actions"><button id="copy" class="secondary" disabled>Salin teks</button><a id="download" class="button secondary" aria-disabled="true">Unduh .txt</a></div>
 <details><summary>Versi sebelumnya &amp; ringkasan arahan</summary><div id="version-list"></div><p id="brief-summary" class="hint"></p></details>
 <div id="styles-panel" class="styles" hidden><h3>Contoh gaya saya</h3><p class="hint">Gaya tulisan dari versi yang sudah Anda setujui dipakai sebagai acuan naskah berikutnya. Maksimal 5 contoh.</p><div id="styles-list"></div></div></div>

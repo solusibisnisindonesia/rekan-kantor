@@ -29,6 +29,14 @@ Contoh latihan: usaha *Dapur Bu Rina*, produk *nasi kotak rumahan*, calon pembel
 
 Promosi tersimpan dapat dibuka kembali. Revisi membuat versi baru dan meminta persetujuan ulang. Versi terdahulu tetap dapat dibaca. Perubahan profil usaha berlaku untuk promosi baru, sementara promosi lama menyimpan profil saat dibuat.
 
+## Kirim lewat WhatsApp
+
+Setelah naskah **disetujui**, tekan **Kirim lewat WhatsApp**. WhatsApp terbuka di tab baru dengan naskah sudah terisi, Anda memilih kontak atau grup tujuan, memeriksa sekali lagi, lalu menekan **Kirim** di WhatsApp.
+
+- Yang terkirim hanya bagian **"Naskah siap ditinjau"** — catatan kerja di dalam draf (ringkasan brief, petunjuk kanal, kelengkapan data) **tidak** ikut dikirim ke pelanggan.
+- Penanda markdown dirapikan agar enak dibaca di WhatsApp: judul jadi teks biasa, tebal memakai gaya WhatsApp (`*tebal*`).
+- **Tidak ada pengiriman otomatis**: aplikasi tidak menghubungi WhatsApp API, tidak memerlukan kunci tambahan, dan tidak menambah biaya. Andalah yang menekan Kirim.
+
 ## Contoh gaya saya
 
 Sudah punya naskah yang Anda suka? Setujui versi itu, lalu tekan **Pakai sebagai contoh gaya**. Naskah berikutnya menyusun gaya tulisan mengikuti contoh tersebut — panjang kalimat, sapaan, dan kerangkanya mirip — tanpa menyalin isinya.

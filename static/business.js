@@ -4,6 +4,7 @@
 const $ = id => document.getElementById(id);
 const profileForm = $('profile-form'), briefForm = $('brief-form');
 const channels = {whatsapp:'Pesan WhatsApp',instagram:'Caption Instagram',toko:'Deskripsi produk'};
+const U = window.SobisUI;   // pembantu bersama dari ui.js (mis. tautan WhatsApp)
 let overview = null, draft = null, busy = false, profileDirty = false, briefDirty = false;
 
 function notice(message, error = false) {
@@ -40,6 +41,9 @@ function controls() {
   $('download').setAttribute('aria-disabled', String(busy || !approved));
   if (approved && !busy) $('download').href = '/api/business/drafts/' + draft.id + '/download';
   else $('download').removeAttribute('href');
+  const isiWa = approved && !busy ? U.whatsappLink(latest().content) : '';
+  if (isiWa) { $('send-wa').href = isiWa; $('send-wa').removeAttribute('aria-disabled'); }
+  else { $('send-wa').removeAttribute('href'); $('send-wa').setAttribute('aria-disabled', 'true'); }
   document.querySelectorAll('.history-row').forEach(button => { button.disabled = busy; });
   if (draft) $('draft-hint').textContent = changed() ? 'Perubahan belum disimpan. Simpan revisi, lalu setujui naskah.' : approved ? 'Naskah sudah disetujui. Anda bisa menyalin atau mengunduhnya.' : 'Periksa harga, klaim, kontak, dan periode penawaran sebelum menyetujui.';
 }
@@ -182,6 +186,14 @@ $('use-style').addEventListener('click', () => action(async () => {
   await refresh();
   notice('Contoh gaya disimpan. Naskah berikutnya mengikuti gaya ini.');
 }));
+$('send-wa').addEventListener('click', event => {
+  if ($('send-wa').getAttribute('aria-disabled') === 'true') {
+    event.preventDefault();
+    notice('Setujui dulu naskah versi ini, baru bisa dikirim lewat WhatsApp.', true);
+    return;
+  }
+  notice('WhatsApp dibuka di tab baru. Pilih kontak atau grup, lalu tekan Kirim di WhatsApp.');
+});
 $('copy').addEventListener('click', () => action(async () => {
   try { await navigator.clipboard.writeText(latest().content); notice('Teks promosi sudah disalin.'); }
   catch (_) { $('draft-content').focus(); $('draft-content').select(); notice('Salin otomatis tidak tersedia. Tekan Ctrl+C atau pilih Salin pada perangkat Anda.'); }
