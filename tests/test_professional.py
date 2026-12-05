@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 os.environ['LLM_MODE'] = 'mock'
-from app import config, db, engine, llm
+from app import __version__, config, db, engine, llm
 from app import main
 import httpx
 
@@ -203,7 +203,7 @@ class ProfessionalTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn(field, response.json())
         await self.send('@Admin hello')
         snapshot = (await self.client.get('/api/state')).json()
-        self.assertEqual(snapshot['version'], '1.3.0')
+        self.assertEqual(snapshot['version'], __version__)
         self.assertEqual(snapshot['llm_setting'], 'mock')
         self.assertTrue(snapshot['mode_locked'])
         self.assertEqual(snapshot['queue'], 0)

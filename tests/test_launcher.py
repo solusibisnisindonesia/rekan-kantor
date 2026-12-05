@@ -9,6 +9,8 @@ from unittest.mock import Mock, patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from app import __version__  # noqa: E402
+
 
 class LauncherTests(unittest.TestCase):
     def test_launcher_file_is_present(self):
@@ -63,9 +65,9 @@ class LauncherTests(unittest.TestCase):
     def test_health_requires_expected_application_object_without_network(self):
         m = self.load()
         for payload, expected in (
-            ('{"ok":true,"version":"1.3.0"}', True),
+            ('{"ok":true,"version":"' + __version__ + '"}', True),
             ('{"ok":true,"version":"other"}', False),
-            ('{"ok":false,"version":"1.3.0"}', False),
+            ('{"ok":false,"version":"' + __version__ + '"}', False),
             ('{"ok":true,"version":"1.1.0"}', False),
             ('{}', False),
         ):

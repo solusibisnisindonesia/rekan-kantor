@@ -2,7 +2,9 @@
 
 Buat naskah promosi dari informasi usaha Anda, periksa hasilnya, lalu salin atau unduh untuk digunakan. Rekan Kantor berbahasa Indonesia dan berjalan di komputer sendiri: **satu instalasi untuk satu usaha, tanpa membuat akun pelanggan**.
 
-**Versi 1.3.0 · Aplikasi lokal SolusiBisnis.com · Gratis dipakai, lisensi MIT**
+**Versi 1.3.1 · Aplikasi lokal SolusiBisnis.com · Gratis dipakai, lisensi MIT**
+
+![Uji](https://github.com/solusibisnisindonesia/rekan-kantor/actions/workflows/uji.yml/badge.svg)
 
 ![Ruang usaha UMKM: profil usaha dan naskah promosi yang sudah ditinjau — data contoh, bukan usaha pelanggan](docs/tampilan-usaha-v1.3.jpg)
 
@@ -91,6 +93,17 @@ Tes backend memakai database sementara dan memblokir transport jaringan pada kon
 .\.venv\Scripts\python.exe tests\check.py
 node --test tests/test_ui_contract.js tests/test_office.js
 ```
+
+## Kalau ingin dibantu
+
+Kode ini gratis (MIT) dan bisa Anda jalankan sendiri di komputer Anda. Kalau lebih suka dibantu, SolusiBisnis.com menyediakan:
+
+- **Pemasangan** di komputer atau server Anda sampai aplikasi jalan dan siap dipakai.
+- **Pelatihan** pemakaian untuk Anda dan tim: alur promosi, gaya bahasa, dan kebiasaan meninjau hasil sebelum dibagikan.
+- **Operasi & perawatan**: pembaruan versi, cadangan terjadwal, dan penanganan gangguan.
+- **Pemisahan data banyak usaha**: bila Anda mengelola beberapa usaha atau beberapa klien, kami siapkan versi yang memisahkan data setiap usaha, lengkap dengan akun, peran Pemilik/Pegawai, dan konsol pengendali.
+
+Yang ditawarkan adalah **jasa**, bukan lisensi: kodenya tetap bebas dipakai, diubah, dan dibagikan ulang oleh siapa pun.
 
 ## Lisensi
 

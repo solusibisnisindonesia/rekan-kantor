@@ -1,5 +1,11 @@
 # Perubahan Rekan Kantor
 
+## 1.3.1 — Uji otomatis & kejelasan layanan
+
+- **Uji otomatis di GitHub** (`.github/workflows/uji.yml`): tiga rangkaian uji — `unittest discover` (44 uji), `tests/check.py` (25 pemeriksaan), dan uji antarmuka Node (33 uji) — berjalan pada setiap dorongan dan permintaan tarik. Sebelumnya uji hanya berjalan bila dijalankan manual.
+- **Nomor versi versi gratis ini berdiri sendiri** (`1.3.1`, ditampilkan di `/api/health` dan panel aplikasi) dan tidak mengikuti versi layanan privat.
+- **README**: bagian baru "Kalau ingin dibantu" — menjelaskan layanan pemasangan, pelatihan, operasi, dan pemisahan data. Yang dijual adalah jasa, bukan lisensi: kode ini tetap MIT.
+
 ## 1.3.0 — Nama baru: Rekan Kantor
 
 - Aplikasi kini bernama **Rekan Kantor** (sebelumnya Kantor Sobis). Cara pakai tidak berubah; profil usaha dan promosi yang tersimpan tetap terbaca.
