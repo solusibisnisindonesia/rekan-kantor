@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from datetime import datetime
 
-from . import budget, config, db, llm, routines
+from . import budget, config, db, keputusan, llm, routines
 
 router = APIRouter(prefix='/api/business')
 _generating = asyncio.Lock()
@@ -96,7 +96,25 @@ async def overview():
         draft['brief'] = json.loads(draft.pop('brief_json'))
     return {'profile': profile(), 'drafts': drafts, 'routines': rutin_state()['routines'], 'mode': llm.get_mode(),
             'examples': daftar_contoh(), 'example_limit': db.MAX_STYLE_EXAMPLES,
-            'pagu': budget.sekarang(llm.get_mode())}
+            'pagu': budget.sekarang(llm.get_mode()), 'keputusan': keputusan_state()}
+
+
+def keputusan_state():
+    """Apa yang menunggu keputusan pemilik usaha: naskah, batas biaya, rutin, usulan memori.
+
+    Hanya membaca data yang sudah ada (tanpa jaringan dan tanpa API berbayar). Aturan
+    hitungnya murni di app/keputusan.py; di sini hanya pengambilan data.
+    """
+    naskah = []
+    for baris in db._all('''SELECT d.id, d.brief_json, d.approved_version, MAX(v.version) AS latest_version
+            FROM business_drafts d JOIN business_versions v ON v.draft_id=d.id
+            GROUP BY d.id ORDER BY d.id DESC'''):
+        if baris['latest_version'] and str(baris['approved_version'] or '') != str(baris['latest_version']):
+            brief = json.loads(baris['brief_json'])
+            naskah.append({'judul': brief.get('goal') or '', 'keadaan': 'menunggu'})
+    butir = keputusan.susun(naskah=naskah, rutin=db.list_routines(),
+                            pagu=budget.sekarang(llm.get_mode()), memori=db.list_memories('pending'))
+    return {'butir': butir, 'ringkas': keputusan.ringkas(butir)}
 
 
 @router.put('/profile')

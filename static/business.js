@@ -129,7 +129,7 @@ async function refresh(fillProfile = false) {
     for (const [key,value] of Object.entries(overview.profile)) profileForm.elements[key].value = value;
     profileDirty = false; $('profile-status').textContent = 'Profil usaha tersimpan.';
   }
-  renderMode(); renderHistory(); renderPagu(); renderStyles(); renderRoutines();
+  renderMode(); renderHistory(); renderPagu(); renderStyles(); renderRoutines(); renderDecisions();
 }
 function showDraft(data) {
   draft = data;
@@ -240,6 +240,47 @@ function renderRoutines() {
     aksi.append(jalan, ubah, hapus);
     item.append(judul, meta, jejak, aksi);
     list.append(item);
+  }
+}
+
+/* ── Perlu keputusan Anda: naskah, batas biaya, rutin, usulan memori ──────
+   Hanya menampilkan hal yang menunggu tindakan manusia; aplikasi tidak memutuskan sendiri. */
+const DECISION_TARGET = {
+  naskah: ['#result', 'Tinjau & gunakan'],
+  rutin: ['#routines', 'Rutinitas'],
+  biaya: ['#promotion', 'Promosi'],
+  memori: ['/kantor#memories', 'Memori'],
+};
+const DECISION_TINGKAT = {penting: 'Penting', perhatian: 'Perhatikan', biasa: 'Biasa'};
+function renderDecisions() {
+  const panel = $('decisions'), list = $('decisions-list'), meta = $('decisions-meta');
+  if (!panel || !list || !overview) return;
+  const data = overview.keputusan || {butir: [], ringkas: {}};
+  const butir = data.butir || [];
+  panel.hidden = !butir.length;
+  if (!butir.length) return;
+  const total = (data.ringkas || {}).total || butir.length;
+  if (meta) meta.textContent = total + ' hal menunggu keputusan Anda.';
+  list.replaceChildren();
+  for (const b of butir) {
+    const target = DECISION_TARGET[b.jenis] || ['#result', 'Tinjau & gunakan'];
+    const row = document.createElement('div');
+    row.className = 'decision-row' + (b.tingkat === 'penting' ? ' penting' : '');
+    const teks = document.createElement('div');
+    const lencana = document.createElement('span');
+    lencana.className = 'decision-tag';
+    lencana.textContent = DECISION_TINGKAT[b.tingkat] || 'Biasa';
+    const judul = document.createElement('strong');
+    judul.textContent = b.judul || '';
+    const ket = document.createElement('p');
+    ket.textContent = b.keterangan || '';
+    teks.append(lencana, judul, ket);
+    const tautan = document.createElement('a');
+    tautan.className = 'button secondary';
+    tautan.href = target[0];
+    tautan.textContent = 'Buka ' + target[1];
+    row.append(teks, tautan);
+    list.append(row);
   }
 }
 

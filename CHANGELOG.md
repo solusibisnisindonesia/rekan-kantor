@@ -1,5 +1,16 @@
 # Perubahan Rekan Kantor
 
+## Halaman Keputusan — "Perlu keputusan Anda"
+
+- **Kartu baru "Perlu keputusan Anda"** di halaman usaha: satu tempat berisi hal yang menunggu
+  tindakan Anda — **naskah** yang belum disetujui, **batas biaya** bulanan yang mendekati/tercapai,
+  **rutinitas** yang gagal atau terlambat, dan **usulan memori**.
+- Tiap butir diberi label tingkat (**Penting / Perhatikan / Biasa**) dan punya tautan ke tempat
+  tindakannya (Tinjau & gunakan, Rutinitas, Promosi, atau Memori). Kartu hanya **membaca** data:
+  tidak menyetujui, tidak mengirim, tidak memakai API berbayar, dan tidak menayangkan harga.
+- Kartu muncul hanya bila memang ada yang menunggu; bila tidak ada, kartu disembunyikan.
+- Uji: `tests/test_keputusan.py` + kontrak antarmuka kartu Keputusan.
+
 ## Rutinitas — kerja berulang terjadwal
 
 - **Bagian baru "Rutinitas"** di halaman usaha: atur **judul**, **kanal**, **tujuan**, dan **informasi yang

@@ -14,3 +14,13 @@ main{max-width:1240px;margin:auto;padding:0 32px}.notice{margin-top:18px;padding
 .routine-meta{margin:0 0 6px;font-size:12px;color:var(--green);font-weight:600}
 .routine-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:11px}
 .routine-actions button{min-height:40px;padding:8px 14px;font-size:13px}
+/* Perlu keputusan Anda: satu baris per hal yang menunggu tindakan manusia. */
+.decisions{margin-bottom:24px}
+.decision-row{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;border:1px solid var(--line);border-left:4px solid #cdd7c6;border-radius:10px;padding:14px 16px;background:#fbfcfa;margin-top:10px}
+.decision-row.penting{border-left-color:#c05a3c;background:#fdf4f0}
+.decision-row strong{display:block;font-size:14px;margin:5px 0 3px}
+.decision-row p{margin:0;font-size:12px;color:#778174;line-height:1.65}
+.decision-tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#687557;background:#edf2e7;border:1px solid #dce6d3;border-radius:6px;padding:2px 7px}
+.decision-row.penting .decision-tag{color:#8f3d24;background:#f7e3da;border-color:#eccbbd}
+.decision-row .button{flex-shrink:0}
+@media(max-width:640px){.decision-row{flex-direction:column;align-items:stretch}.decision-row .button{width:100%}}

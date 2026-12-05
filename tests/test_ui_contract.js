@@ -396,3 +396,23 @@ test('halaman Rutinitas: formulir, pengejaran jadwal terlewat, dan draf yang tet
   assert.match(js, /renderRoutines\(\)/, 'daftar rutinitas digambar saat halaman dimuat');
   assert.match(js, /window\.confirm\('Hapus rutinitas/, 'menghapus rutinitas meminta konfirmasi');
 });
+
+test('kartu "Perlu keputusan Anda": naskah, batas biaya, rutin, dan usulan memori di satu tempat', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../static/business.html'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../static/business.js'), 'utf8');
+
+  assert.match(html, /<section class="card decisions" id="decisions"/, 'ada kartu Perlu keputusan Anda');
+  for (const id of ['decisions', 'decisions-meta', 'decisions-list']) {
+    assert.match(html, new RegExp('id="' + id + '"'), 'kendali ' + id + ' ada');
+  }
+  assert.match(html, /Keputusan tetap di tangan Anda/, 'kartu menegaskan keputusan tetap milik pengguna');
+
+  assert.match(js, /function renderDecisions\(\)/, 'fungsi penggambar keputusan ada');
+  assert.match(js, /renderRoutines\(\); renderDecisions\(\)/, 'kartu digambar saat data dimuat');
+  assert.match(js, /overview\.keputusan/, 'kartu memakai data keputusan dari server');
+  for (const petunjuk of ["naskah: ['#result'", "rutin: ['#routines'", "biaya: ['#promotion'", "memori: ['/kantor#memories'"]) {
+    assert.ok(js.includes(petunjuk), 'tautan halaman untuk ' + petunjuk);
+  }
+  assert.match(js, /lencana\.textContent = DECISION_TINGKAT/, 'tingkat butir ditampilkan');
+  assert.match(js, /ket\.textContent = b\.keterangan/, 'keterangan butir ditampilkan sebagai teks aman');
+});
