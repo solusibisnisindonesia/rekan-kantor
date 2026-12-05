@@ -1,5 +1,6 @@
 """Konfigurasi dasar Rekan Kantor."""
 import os
+import re
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -43,3 +44,64 @@ def price_of(model_id):
         if m["id"] == model_id:
             return m["in"], m["out"]
     return None
+
+
+# ── Batas biaya bulanan (pagu) ────────────────────────────────────────────────
+# Aturan yang sama dipakai server (penjaga sebelum pekerjaan berbayar), antarmuka
+# (lewat /api/state), dan uji otomatis. Pembukuan dalam dolar.
+USD_LIMIT_MIN, USD_LIMIT_MAX = 0.5, 10000.0
+USD_LIMIT_NOTE = 'Batas biaya dihitung dari catatan pemakaian bulan berjalan, dalam dolar.'
+WARN_PERCENT_DEFAULT = 80
+WARN_PERCENT_MIN, WARN_PERCENT_MAX = 50, 99
+
+
+def parse_usd_limit(raw, default=None):
+    """Terima '25', '25.50', '25,5', 'Rp 25', atau '$25'. Kosong berarti tanpa batas.
+
+    Titik dianggap pemisah ribuan HANYA bila polanya pas (1.500); selain itu titik
+    dipakai sebagai titik desimal. Koma selalu desimal gaya Indonesia.
+    """
+    if raw is None:
+        return default
+    original = str(raw).strip()
+    text = original.replace(' ', '')
+    for mark in ('Rp', 'rp', 'IDR', 'idr', 'USD', 'usd', '$'):
+        text = text.replace(mark, '')
+    if not text:
+        if original:
+            # Isi seperti "Rp" tanpa angka = galat, bukan berarti "hapus batas".
+            raise ValueError('Batas biaya harus berupa angka dolar, misalnya 25 atau 25.50.')
+        return None
+    if ',' in text:
+        text = text.replace('.', '').replace(',', '.')
+    elif re.fullmatch(r'\d{1,3}(\.\d{3})+', text):
+        text = text.replace('.', '')
+    try:
+        value = float(text)
+    except ValueError:
+        raise ValueError('Batas biaya harus berupa angka dolar, misalnya 25 atau 25.50.') from None
+    if not (USD_LIMIT_MIN <= value <= USD_LIMIT_MAX):
+        raise ValueError('Batas biaya wajar antara 0,50 dan 10.000 dolar per bulan.')
+    return value
+
+
+def format_usd_limit(value):
+    """Nilai kanonik untuk disimpan: bulat bila utuh, dua desimal bila tidak."""
+    number = float(value)
+    return f'{number:.0f}' if number.is_integer() else f'{number:.2f}'
+
+
+def parse_warn_percent(raw, default=None):
+    """Persen peringatan (50-99). Kosong berarti tidak mengubah."""
+    if raw is None:
+        return default
+    text = str(raw).strip().replace('%', '').replace(' ', '')
+    if not text:
+        return None
+    if not re.fullmatch(r'\d{1,2}', text):
+        raise ValueError('Persen peringatan harus angka bulat, misalnya 80.')
+    value = int(text)
+    if not (WARN_PERCENT_MIN <= value <= WARN_PERCENT_MAX):
+        raise ValueError(f'Persen peringatan antara {WARN_PERCENT_MIN} dan {WARN_PERCENT_MAX}.')
+    return value
+

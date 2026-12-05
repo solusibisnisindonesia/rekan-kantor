@@ -35,6 +35,7 @@ function controls() {
   $('save-revision').disabled = busy || !changed() || !$('draft-content').value.trim();
   $('approve').disabled = busy || !draft || changed() || approved;
   $('approve').textContent = approved ? '✓ Sudah disetujui' : 'Setujui naskah';
+  $('use-style').disabled = busy || !draft || draft.approved_version !== latest().version || changed();
   $('copy').disabled = busy || !approved;
   $('download').setAttribute('aria-disabled', String(busy || !approved));
   if (approved && !busy) $('download').href = '/api/business/drafts/' + draft.id + '/download';
@@ -67,6 +68,49 @@ function renderHistory() {
     container.append(button);
   }
 }
+function renderPagu() {
+  const note = $('pagu-note'), pagu = overview?.pagu;
+  if (!note || !pagu) return;
+  const penting = pagu.keadaan === 'penuh' || pagu.keadaan === 'peringatan';
+  note.hidden = pagu.keadaan === 'tanpa-batas' && pagu.mode !== 'live';
+  note.textContent = pagu.pesan;
+  note.classList.toggle('error', penting);
+}
+function renderStyles() {
+  const panel = $('styles-panel');
+  if (!panel || !overview) return;
+  const contoh = overview.examples || [], batas = overview.example_limit || 5;
+  panel.hidden = !contoh.length && !draft;
+  $('styles-list').replaceChildren();
+  if (!contoh.length) {
+    const p = document.createElement('p');
+    p.className = 'hint';
+    p.textContent = 'Belum ada contoh. Setujui satu versi naskah, lalu tekan "Pakai sebagai contoh gaya".';
+    $('styles-list').append(p);
+    return;
+  }
+  for (const item of contoh) {
+    const row = document.createElement('div');
+    row.className = 'style-row';
+    const text = document.createElement('p');
+    text.textContent = 'v' + item.version + ' · ' + item.excerpt;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'text-button';
+    button.textContent = 'Cabut';
+    button.addEventListener('click', () => action(async () => {
+      await api('/drafts/' + item.draft_id + '/examples/' + item.id + '/remove', 'POST', {});
+      await refresh();
+      notice('Contoh gaya dicabut. Naskah berikutnya tidak lagi memakainya.');
+    }));
+    row.append(text, button);
+    $('styles-list').append(row);
+  }
+  const catatan = document.createElement('p');
+  catatan.className = 'hint';
+  catatan.textContent = 'Terpakai ' + contoh.length + ' dari maksimal ' + batas + ' contoh.';
+  $('styles-list').append(catatan);
+}
 function renderMode() {
   const live = overview.mode === 'live';
   $('mode').textContent = live ? 'AI aktif · API berbayar' : 'Mode contoh · Tanpa biaya AI';
@@ -81,7 +125,7 @@ async function refresh(fillProfile = false) {
     for (const [key,value] of Object.entries(overview.profile)) profileForm.elements[key].value = value;
     profileDirty = false; $('profile-status').textContent = 'Profil usaha tersimpan.';
   }
-  renderMode(); renderHistory();
+  renderMode(); renderHistory(); renderPagu(); renderStyles();
 }
 function showDraft(data) {
   draft = data;
@@ -91,6 +135,7 @@ function showDraft(data) {
   $('draft-state').textContent = 'Versi ' + latest().version + (draft.approved_version === latest().version ? ' · Disetujui' : ' · Perlu ditinjau');
   $('draft-context').textContent = draft.profile.name + ' / ' + channels[draft.brief.channel];
   $('draft-content').value = latest().content;
+  renderStyles();
   $('brief-summary').textContent = 'Tujuan: ' + draft.brief.goal + '. Fakta: ' + (draft.brief.facts || 'Tidak ada tambahan.') + ' Profil usaha disimpan bersama promosi ini.';
   const list = $('version-list'); list.replaceChildren();
   for (const version of draft.versions) {
@@ -130,6 +175,12 @@ $('save-revision').addEventListener('click', () => action(async () => {
 $('approve').addEventListener('click', () => action(async () => {
   showDraft(await api('/drafts/' + draft.id + '/approve', 'POST', {expected_version:latest().version}));
   await refresh(); notice('Naskah disetujui. Salin atau unduh untuk digunakan.');
+}));
+$('use-style').addEventListener('click', () => action(async () => {
+  const data = await api('/drafts/' + draft.id + '/examples', 'POST', {version: latest().version});
+  showDraft(data);
+  await refresh();
+  notice('Contoh gaya disimpan. Naskah berikutnya mengikuti gaya ini.');
 }));
 $('copy').addEventListener('click', () => action(async () => {
   try { await navigator.clipboard.writeText(latest().content); notice('Teks promosi sudah disalin.'); }

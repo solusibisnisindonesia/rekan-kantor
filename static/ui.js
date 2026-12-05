@@ -46,6 +46,8 @@
     const result = {user_name: String(values.user_name || '').trim(), default_model: String(values.default_model || '').trim()};
     if (!values.mode_locked) result.llm_mode = values.llm_mode;
     if (values.api_key && values.api_key.trim()) result.api_key = values.api_key.trim();
+    if (values.biaya_batas !== undefined) result.biaya_batas_usd = String(values.biaya_batas || '').trim();
+    if (values.biaya_peringatan !== undefined) result.biaya_peringatan_persen = String(values.biaya_peringatan || '').trim();
     if (!values.mode_locked && values.confirm_live === true) result.confirm_live = true;
     return result;
   }

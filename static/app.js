@@ -305,7 +305,9 @@ function renderUsage() {
   }
   const usage = state.usage;
   const labels = {live:'Live',mock:'Simulasi',legacy:'Data lama'};
-  $('#usage-summary').innerHTML = (state.usageError ? errorBox('Menampilkan pemakaian terakhir; pembaruan gagal. ' + state.usageError,'usage-retry') : '') + ['live','mock','legacy'].map(mode=>'<section class="surface"><div class="section-head"><h3>' + labels[mode] + '</h3>' + pill(mode==='mock'?'BUKAN TAGIHAN':mode==='legacy'?'BELUM TERVERIFIKASI':'API BERBAYAR',mode) + '</div><div class="surface-body">' + U.usageMetrics(usage.by_mode?.[mode],mode) + '</div></section>').join('');
+  const pagu = state.data?.biaya;
+  const paguBox = pagu ? '<section class="surface"><div class="section-head"><h3>Batas biaya bulan ini</h3><span class="pill neutral">' + esc(pagu.label) + '</span></div><div class="surface-body"><p>' + esc(pagu.pesan) + '</p></div></section>' : '';
+  $('#usage-summary').innerHTML = paguBox + (state.usageError ? errorBox('Menampilkan pemakaian terakhir; pembaruan gagal. ' + state.usageError,'usage-retry') : '') + ['live','mock','legacy'].map(mode=>'<section class="surface"><div class="section-head"><h3>' + labels[mode] + '</h3>' + pill(mode==='mock'?'BUKAN TAGIHAN':mode==='legacy'?'BELUM TERVERIFIKASI':'API BERBAYAR',mode) + '</div><div class="surface-body">' + U.usageMetrics(usage.by_mode?.[mode],mode) + '</div></section>').join('');
   const filter = $('#usage-mode').value;
   const rows = Array.isArray(usage.per_agent) ? usage.per_agent.filter(r=>filter==='all' || (r.mode||'legacy')===filter) : [];
   $('#usage-table').innerHTML = rows.length ? '<table class="usage-table"><caption class="sr-only">Pemakaian per agen dan mode, seluruh periode, mata uang dolar AS</caption><thead><tr><th scope="col">Agen</th><th scope="col">Mode</th><th scope="col" class="num">Panggilan</th><th scope="col" class="num">Token masuk</th><th scope="col" class="num">Token keluar</th><th scope="col" class="num">Tercatat</th><th scope="col" class="num">Estimasi manual</th><th scope="col" class="num">Subtotal diketahui</th><th scope="col" class="num">Tak diketahui</th></tr></thead><tbody>' + rows.map(r=>{const mode=['live','mock','legacy'].includes(r.mode)?r.mode:'legacy';return '<tr><td>' + esc(r.sender_name) + '</td><td>' + pill(labels[mode],mode) + '</td><td class="num">' + fmt(r.pesan) + '</td><td class="num">' + fmt(r.ptok) + '</td><td class="num">' + fmt(r.ctok) + '</td><td class="num">' + (mode==='mock'?'Bukan tagihan':money(r.recorded_cost)) + '</td><td class="num">' + (mode==='mock'?'—':money(r.estimated_cost)) + '</td><td class="num">' + (mode==='mock'?'—':money(r.cost)) + '</td><td class="num unknown-cost">' + (mode==='mock'?'—':fmt(r.unknown_count)) + '</td></tr>';}).join('') + '</tbody></table>' : empty('Belum ada catatan untuk mode ini','Catatan dibuat ketika agen menjalankan panggilan, termasuk respons tool-only.');
@@ -325,6 +327,9 @@ function renderSettings() {
     $('#set-name').value=data.user_name || '';
     $('#set-model').value=data.default_model || '';
     $('#set-mode').value=['mock','live'].includes(data.llm_setting)?data.llm_setting:'mock';
+    $('#set-batas').value=data.biaya_batas_usd || '';
+    $('#set-peringatan').value=data.biaya_peringatan_persen || '';
+    $('#set-batas-note').textContent='Pada 100% batas, pekerjaan berbayar baru dihentikan sampai batas dinaikkan; mode Simulasi tetap bisa dipakai. ' + (data.biaya?.pesan || '');
   }
   $('#settings-dirty').hidden=!state.settingsDirty;
   $('#key-status').textContent=data.has_key?'Kunci tersedia':'Belum ada kunci';
@@ -662,7 +667,7 @@ async function saveSettings(event) {
   if(!registryReady()){inlineError('settings-error','Tunggu kantor tersinkron dan pekerjaan selesai.');return;}
   inlineError('settings-error','');
   const version=state.settingsVersion;
-  const values={user_name:$('#set-name').value,default_model:$('#set-model').value,llm_mode:$('#set-mode').value,api_key:$('#set-key').value,mode_locked:!!state.data.mode_locked};
+  const values={user_name:$('#set-name').value,default_model:$('#set-model').value,llm_mode:$('#set-mode').value,api_key:$('#set-key').value,mode_locked:!!state.data.mode_locked,biaya_batas:$('#set-batas').value,biaya_peringatan:$('#set-peringatan').value};
   if(values.llm_mode==='live'&&!values.mode_locked) {
     if(!state.data.has_key&&!values.api_key.trim()){inlineError('settings-error','Isi kunci API sebelum memilih Live. Tidak ada fallback otomatis ke simulasi.');return;}
     if(!await confirmAction('Aktifkan pemakaian Live?','Agen akan menggunakan API OpenRouter dengan kunci Anda. Panggilan berikutnya dapat menimbulkan biaya nyata sesuai model. Menyimpan setelan ini tidak mengirim pesan atau menjalankan tugas.','Saya setuju, simpan Live'))return;

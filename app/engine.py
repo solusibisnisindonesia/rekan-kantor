@@ -4,7 +4,7 @@ import json
 import re
 from datetime import datetime
 
-from . import config, db, llm
+from . import budget, config, db, llm
 
 MENTION_RE = re.compile(r"@([A-Za-z0-9_\u00C0-\u024F.-]{1,30})")
 
@@ -159,6 +159,9 @@ async def run_agent(agent, user_text, tools, task_id=None):
              if tool['function']['name'] in agent['allowed_tools']]
     name = agent["name"]
     model = (agent["model"] or "").strip() or db.get_setting("default_model", config.DEFAULT_MODEL) or config.DEFAULT_MODEL
+    pagu = budget.sekarang(llm.get_mode())
+    if not pagu['boleh']:
+        raise ValueError(pagu['pesan'])
     msgs = build_messages(agent, user_text, message_id=room.message_id)
     await room.publish({"type": "agent_status", "agent": name, "status": "working", 'task_id': task_id})
     collected = []

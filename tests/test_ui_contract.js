@@ -307,3 +307,19 @@ test('initial API failure shows unavailable states rather than leaving loading p
   assert.match(c.node('#office-agent-list').textContent,/belum tersedia/i);
   assert.equal(c.node('#send-btn').disabled,true);
 });
+test('pagu biaya dan contoh gaya: elemen ada dan muatan disusun eksplisit', () => {
+  const index = fs.readFileSync(path.join(__dirname, '../static/index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '../static/app.js'), 'utf8');
+  const business = fs.readFileSync(path.join(__dirname, '../static/business.html'), 'utf8');
+  const businessJs = fs.readFileSync(path.join(__dirname, '../static/business.js'), 'utf8');
+  const ui = fs.readFileSync(path.join(__dirname, '../static/ui.js'), 'utf8');
+  assert.match(index, /id="set-batas"/, 'kolom batas biaya bulanan ada di setelan');
+  assert.match(index, /id="set-peringatan"/, 'kolom persen peringatan ada di setelan');
+  assert.match(app, /state\.data\?\.biaya/, 'panel pemakaian menampilkan keadaan pagu');
+  assert.match(ui, /biaya_batas_usd/, 'muatan setelan menyertakan batas biaya');
+  assert.match(ui, /biaya_peringatan_persen/, 'muatan setelan menyertakan persen peringatan');
+  assert.match(business, /id="use-style"/, 'tombol "Pakai sebagai contoh gaya" ada');
+  assert.match(business, /id="styles-panel"/, 'daftar contoh gaya ada di halaman usaha');
+  assert.match(business, /id="pagu-note"/, 'catatan pagu biaya ada di halaman usaha');
+  assert.match(businessJs, /\/examples/, 'antarmuka memanggil endpoint contoh gaya');
+});

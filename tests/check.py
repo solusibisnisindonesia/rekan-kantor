@@ -20,7 +20,7 @@ os.environ.pop("OPENROUTER_API_KEY", None)
 
 import httpx  # noqa: E402
 
-from app import db, engine, llm  # noqa: E402
+from app import budget, business, config, db, engine, llm  # noqa: E402
 from app.main import app  # noqa: E402
 
 PASS = 0
@@ -147,7 +147,31 @@ async def main():
         r = await client.get("/api/tasks")
         ok(r.status_code == 200, "GET /api/tasks OK")
 
-    print("\n11) Hapus riwayat")
+        print("\n11) Pagu biaya bulanan")
+        r = await client.post("/api/settings", json={"biaya_batas_usd": "5", "biaya_peringatan_persen": "80"})
+        ok(r.status_code == 200 and r.json()["biaya"]["batas"] == 5, "setelan batas biaya tersimpan")
+        db.record_usage("Promosi UMKM", config.DEFAULT_MODEL,
+                        {"prompt_tokens": 1000, "completion_tokens": 1000, "cost": 5.0}, mode="live")
+        biaya = (await client.get("/api/state")).json()["biaya"]
+        ok(biaya["keadaan"] == "penuh" and budget.sekarang("live")["boleh"] is False,
+           "batas tercapai menghentikan pekerjaan Live")
+        ok(budget.sekarang("mock")["boleh"] is True, "mode simulasi tetap boleh jalan")
+
+        print("\n12) Contoh gaya")
+        await client.put("/api/business/profile", json={"name": "Dapur Uji", "product": "Nasi kotak",
+                                                       "audience": "Karyawan", "tone": "ramah", "contact": ""})
+        draf = (await client.post("/api/business/drafts", json={"channel": "whatsapp", "goal": "Promo uji",
+                                                               "facts": "Rp25.000."})).json()
+        tolak = await client.post("/api/business/drafts/" + str(draf["id"]) + "/examples", json={"version": 1})
+        ok(tolak.status_code == 409, "versi yang belum disetujui tidak bisa jadi contoh gaya")
+        await client.post("/api/business/drafts/" + str(draf["id"]) + "/approve", json={"expected_version": 1})
+        hasil = (await client.post("/api/business/drafts/" + str(draf["id"]) + "/examples",
+                                   json={"version": 1})).json()
+        ok(len(hasil["examples"]) == 1 and bool(hasil["examples"][0]["excerpt"]),
+           "versi yang disetujui menjadi contoh gaya")
+        ok(bool(business.contoh_gaya()), "penggalan gaya siap dipakai sebagai acuan")
+
+    print("\n13) Hapus riwayat")
     db.clear_messages()
     ok(len(db.get_messages(10)) == 0, "hapus riwayat bekerja")
 

@@ -11,7 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import config, db, engine, llm, business
+from . import budget, config, db, engine, llm, business
 from . import __version__
 
 STATIC_DIR = config.BASE_DIR / "static"
@@ -48,6 +48,8 @@ class SettingsPayload(StrictPayload):
     api_key: str = Field(default=None, max_length=1000, repr=False)
     remove_api_key: bool = False
     confirm_live: bool = False
+    biaya_batas_usd: str = Field(default=None, max_length=20)
+    biaya_peringatan_persen: str = Field(default=None, max_length=4)
 
 
 @asynccontextmanager
@@ -112,6 +114,8 @@ async def office():
 
 
 def _state():
+    # Pagu biaya dibaca di luar kunci basis data: fungsinya mengunci sendiri.
+    biaya = budget.sekarang(llm.get_mode())
     # No awaits: room and DB are sampled in one event-loop turn, under the DB lock.
     with db._lock:
         agents = db.list_agents()
@@ -126,6 +130,8 @@ def _state():
             counts[task['status']] += 1
         return {
             'app_name': config.APP_NAME, 'tagline': config.APP_TAGLINE, 'version': __version__,
+            'biaya': biaya, 'biaya_batas_usd': db.get_setting('biaya_batas_usd', ''),
+            'biaya_peringatan_persen': db.get_setting('biaya_peringatan_persen', ''),
             'llm_mode': llm.get_mode(), 'llm_setting': 'live' if db.get_setting('llm_mode') == 'live' else 'mock',
             'mode_locked': llm.mode_locked(), 'has_key': bool(llm.get_api_key()),
             'user_name': db.get_setting('user_name', config.USER_NAME_DEFAULT),
@@ -331,6 +337,20 @@ async def api_settings(payload: SettingsPayload):
         changes['openrouter_api_key'] = p['api_key'].strip()
     if p.get('remove_api_key'):
         changes['openrouter_api_key'] = ''
+    if p.get('biaya_batas_usd') is not None:
+        try:
+            batas = config.parse_usd_limit(p['biaya_batas_usd'], None)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from None
+        # Kosong = tanpa batas (jelas bagi pengguna); angka disimpan dalam bentuk kanonik.
+        changes['biaya_batas_usd'] = config.format_usd_limit(batas) if batas else ''
+    if p.get('biaya_peringatan_persen') is not None:
+        try:
+            ambang = config.parse_warn_percent(p['biaya_peringatan_persen'], None)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from None
+        if ambang is not None:
+            changes['biaya_peringatan_persen'] = str(ambang)
     db.set_settings(changes)
     await engine.room.publish({"type": "state_changed"})
     return {"ok": True, **_state()}

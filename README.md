@@ -2,7 +2,7 @@
 
 Buat naskah promosi dari informasi usaha Anda, periksa hasilnya, lalu salin atau unduh untuk digunakan. Rekan Kantor berbahasa Indonesia dan berjalan di komputer sendiri: **satu instalasi untuk satu usaha, tanpa membuat akun pelanggan**.
 
-**Versi 1.3.1 · Aplikasi lokal SolusiBisnis.com · Gratis dipakai, lisensi MIT**
+**Versi 1.4.0 · Aplikasi lokal SolusiBisnis.com · Gratis dipakai, lisensi MIT**
 
 ![Uji](https://github.com/solusibisnisindonesia/rekan-kantor/actions/workflows/uji.yml/badge.svg)
 
@@ -28,6 +28,30 @@ Jika Python baru dipasang tetapi belum ditemukan, tutup jendela pemasangan lalu 
 Contoh latihan: usaha *Dapur Bu Rina*, produk *nasi kotak rumahan*, calon pembeli *karyawan di Bekasi*, informasi *Rp25.000 per kotak, pesan H-1*. Semua data pada tangkapan layar adalah data contoh.
 
 Promosi tersimpan dapat dibuka kembali. Revisi membuat versi baru dan meminta persetujuan ulang. Versi terdahulu tetap dapat dibaca. Perubahan profil usaha berlaku untuk promosi baru, sementara promosi lama menyimpan profil saat dibuat.
+
+## Contoh gaya saya
+
+Sudah punya naskah yang Anda suka? Setujui versi itu, lalu tekan **Pakai sebagai contoh gaya**. Naskah berikutnya menyusun gaya tulisan mengikuti contoh tersebut — panjang kalimat, sapaan, dan kerangkanya mirip — tanpa menyalin isinya.
+
+- Maksimal **5 contoh**, terlama dipakai lebih dulu.
+- Hanya versi yang **sudah disetujui** yang bisa dijadikan contoh; ini menjaga agar acuannya benar-benar naskah yang Anda setujui.
+- **Cabut** kapan saja. Mencabut contoh tidak menghapus naskahnya.
+- Contoh gaya ikut dikirim ke penyedia AI saat membuat naskah mode Live, karena itu **gunakan contoh yang tidak memuat data rahasia**.
+
+## Batas biaya AI
+
+Mode Live memakai kunci API dan saldo Anda sendiri. Supaya tagihan tidak membengkak tanpa terasa, isi batas bulanan di **Kantor & pengaturan AI → Setelan → Batas biaya bulanan**:
+
+- **Batas biaya bulanan (USD)** — kosongkan bila tidak ingin dibatasi.
+- **Mulai memperingatkan pada (%)** — bawaan 80%.
+
+Cara kerjanya:
+
+- Biaya dihitung dari **catatan pemakaian bulan berjalan** (bulan kalender).
+- Di 80% batas, halaman usaha dan panel Pemakaian menampilkan peringatan berwarna.
+- Di **100% batas**, pembuatan promosi berbayar baru **dihentikan** dengan pesan yang jelas. Naikkan batas atau pindah ke mode contoh untuk melanjutkan.
+- **Mode contoh/simulasi tidak pernah dihentikan** dan tidak menambah biaya.
+- Biaya yang **belum diketahui** (data lama atau tarif yang belum terverifikasi) dihitung **terpisah** dan tidak diperlakukan sebagai nol, supaya tidak ada kesan "gratis".
 
 ## Mode contoh dan AI
 

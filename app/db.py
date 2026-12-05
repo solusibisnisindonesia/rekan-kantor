@@ -27,6 +27,14 @@ CREATE TABLE IF NOT EXISTS business_versions (
     created_at TEXT NOT NULL,
     PRIMARY KEY (draft_id, version)
 );
+CREATE TABLE IF NOT EXISTS style_examples (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    draft_id INTEGER NOT NULL,
+    version INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (draft_id, version)
+);
 CREATE TABLE IF NOT EXISTS agents (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT UNIQUE NOT NULL,
@@ -490,3 +498,84 @@ def _seed():
     for key, value in {'user_name': config.USER_NAME_DEFAULT, 'default_model': config.DEFAULT_MODEL, 'llm_mode': 'mock'}.items():
         if get_setting(key) is None:
             set_setting(key, value)
+
+
+# ── Contoh gaya & pagu biaya ─────────────────────────────────────────────────
+# Contoh gaya: versi naskah yang SUDAH DISETUJUI, dipakai sebagai acuan tulisan berikutnya.
+MAX_STYLE_EXAMPLES = 5
+
+
+def list_style_examples():
+    """Contoh gaya, terlama dulu; isi teks dipotong oleh pemanggil."""
+    return _all('SELECT id, draft_id, version, content, created_at FROM style_examples ORDER BY id ASC')
+
+
+def get_style_example(example_id):
+    return _one('SELECT id, draft_id, version, content, created_at FROM style_examples WHERE id=?',
+                (example_id,))
+
+
+def add_style_example(draft_id, version):
+    """Tandai versi yang sudah disetujui sebagai contoh gaya.
+
+    Kembalikan (contoh, dibuat_baru). None bila versi itu tidak ada pada promosi ini.
+    Versi yang belum disetujui dan jumlah contoh yang sudah penuh ditolak dengan pesan jelas.
+    """
+    # Catatan: _one/_run sudah mengunci basis data sendiri (kunci tidak bisa bersarang).
+    draft = _one('SELECT id, approved_version FROM business_drafts WHERE id=?', (draft_id,))
+    if not draft:
+        return None, False
+    versi = _one('SELECT content FROM business_versions WHERE draft_id=? AND version=?',
+                 (draft_id, version))
+    if not versi:
+        return None, False
+    ada = _one('SELECT id FROM style_examples WHERE draft_id=? AND version=?', (draft_id, version))
+    if ada:
+        return get_style_example(ada['id']), False
+    if draft['approved_version'] != version:
+        raise ValueError('Hanya versi yang sudah disetujui yang dapat dipakai sebagai contoh gaya. '
+                         'Setujui dulu versi ini.')
+    jumlah = _one('SELECT COUNT(*) AS n FROM style_examples')['n']
+    if jumlah >= MAX_STYLE_EXAMPLES:
+        raise ValueError(f'Contoh gaya sudah penuh ({MAX_STYLE_EXAMPLES}). '
+                         'Cabut satu contoh sebelum menambah.')
+    baru_id = _run('INSERT INTO style_examples (draft_id, version, content, created_at) VALUES (?,?,?,?)',
+                   (draft_id, version, versi['content'], now()))
+    return get_style_example(baru_id), True
+
+
+def remove_style_example(example_id):
+    """Cabut satu contoh gaya. False bila contoh itu tidak ada."""
+    if not _one('SELECT id FROM style_examples WHERE id=?', (example_id,)):
+        return False
+    _run('DELETE FROM style_examples WHERE id=?', (example_id,))
+    return True
+
+
+def usage_month(month=None):
+    """Ringkasan biaya satu bulan kalender (bawaan bulan berjalan), dalam dolar.
+
+    Panggilan simulasi tidak masuk hitungan karena tidak menambah biaya. Biaya yang
+    belum diketahui dihitung terpisah dan TIDAK diperlakukan sebagai nol.
+    """
+    bulan = (month or now())[:7]
+    row = _one(
+        "SELECT COALESCE(SUM(cost),0) AS terpakai, "
+        "COALESCE(SUM(CASE WHEN cost_source='recorded' THEN cost ELSE 0 END),0) AS tercatat, "
+        "COALESCE(SUM(CASE WHEN cost_source='estimated' THEN cost ELSE 0 END),0) AS estimasi, "
+        "COUNT(CASE WHEN cost_source IN ('unknown','legacy') THEN 1 END) AS belum_diketahui "
+        "FROM usage_records WHERE substr(created_at,1,7)=? AND mode<>'mock'",
+        (bulan,)) or {}
+    panggilan = _one("SELECT COUNT(CASE WHEN mode<>'mock' THEN 1 END) AS panggilan, "
+                     "COUNT(CASE WHEN mode='mock' THEN 1 END) AS panggilan_simulasi "
+                     "FROM usage_records WHERE substr(created_at,1,7)=?", (bulan,)) or {}
+    return {
+        'bulan': bulan,
+        'terpakai': round(float(row.get('terpakai') or 0), 10),
+        'tercatat': round(float(row.get('tercatat') or 0), 10),
+        'estimasi': round(float(row.get('estimasi') or 0), 10),
+        'belum_diketahui': int(row.get('belum_diketahui') or 0),
+        'panggilan': int(panggilan.get('panggilan') or 0),
+        'panggilan_simulasi': int(panggilan.get('panggilan_simulasi') or 0),
+    }
+
