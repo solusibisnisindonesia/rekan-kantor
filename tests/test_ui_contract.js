@@ -371,3 +371,28 @@ test('kirim lewat WhatsApp: hanya naskah siap kirim, hanya untuk versi disetujui
   assert.match(js, /if \(\$\('send-wa'\)\.getAttribute\('aria-disabled'\) === 'true'\)/,
     'klik saat belum disetujui dicegah dengan penjelasan');
 });
+
+test('halaman Rutinitas: formulir, pengejaran jadwal terlewat, dan draf yang tetap menunggu persetujuan', () => {
+  const html = fs.readFileSync(path.join(__dirname, '../static/business.html'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '../static/business.js'), 'utf8');
+
+  assert.match(html, /<section class="card" id="routines"/, 'ada bagian Rutinitas');
+  for (const id of ['routine-form','routine-title','routine-channel','routine-goal','routine-facts','routine-jenis',
+                    'routine-jam','routine-hari','routine-live','routine-save','routine-cancel','routine-list']) {
+    assert.match(html, new RegExp('id="' + id + '"'), 'kendali ' + id + ' ada');
+  }
+  assert.match(html, /sekali per periode/i, 'halaman menjelaskan aturan sekali per periode');
+  assert.match(html, /terlambat/i, 'halaman menjelaskan jadwal terlewat');
+  assert.match(html, /mode contoh \(tanpa biaya\)|mode contoh/i, 'halaman menjelaskan izin biaya');
+  assert.match(html, /menunggu persetujuan Anda/i, 'halaman menegaskan persetujuan tetap milik pengguna');
+
+  assert.match(js, /'\/routines', ubah \? 'PUT' : 'POST', body\)/, 'menyimpan rutinitas baru atau suntingan');
+  assert.match(js, /api\('\/routines\/' \+ rutin\.id \+ '\/run', 'POST'\)/, 'tombol Jalankan sekarang');
+  assert.match(js, /api\('\/routines\/' \+ rutin\.id \+ '\/remove', 'POST'\)/, 'tombol Hapus');
+  assert.match(js, /rutin\.izinkan_biaya \? ' · Boleh memakai AI berbayar' : ' · Mode contoh \(tanpa biaya\)'/,
+    'kartu menyatakan apakah rutin boleh memakai API berbayar');
+  assert.doesNotMatch(js, /\/routines\/[^)]*approve/, 'rutinitas tidak menyetujui naskah');
+  assert.doesNotMatch(js, /\/routines\/[^)]*(send|kirim)/, 'rutinitas tidak mengirim pesan');
+  assert.match(js, /renderRoutines\(\)/, 'daftar rutinitas digambar saat halaman dimuat');
+  assert.match(js, /window\.confirm\('Hapus rutinitas/, 'menghapus rutinitas meminta konfirmasi');
+});

@@ -48,6 +48,20 @@
 <section class="card history"><div class="history-heading"><h2>Promosi tersimpan</h2><button id="refresh" class="text-button" disabled>Perbarui</button></div><p class="hint">Buka kembali untuk melanjutkan pekerjaan.</p><div id="history"><p class="hint">Memuat riwayat…</p></div></section>
 <aside class="privacy"><strong>Ruang kerja pribadi untuk usaha Anda.</strong><p>Profil dan riwayat disimpan lokal. Mode contoh tidak menghubungi AI. Penggunaan AI berbayar bisa diatur melalui <a href="/kantor#settings">Pengaturan AI</a>.</p></aside>
 </div></div>
+<section class="card" id="routines"><div class="section-title"><span class="number">04</span><div><h2>Rutinitas — Sobis menyiapkan, Anda menyetujui</h2><p>Atur sekali: setiap hari, setiap minggu, atau setiap bulan, naskah promosi disiapkan untuk Anda periksa.</p></div></div>
+<p class="hint">Rutin berjalan <strong>sekali per periode</strong>. Aplikasi ini hanya hidup saat dibuka — jadwal yang terlewat dijalankan sekali saat dibuka lagi dan ditandai <em>terlambat</em>. Naskah tetap menunggu persetujuan Anda, dan batas biaya bulanan tetap berlaku.</p>
+<form id="routine-form"><fieldset>
+<div class="field-pair"><label>Judul rutinitas<input id="routine-title" maxlength="120" required placeholder="Contoh: Promo menu Senin"></label><label>Dibagikan lewat<select id="routine-channel"><option value="whatsapp">Pesan WhatsApp</option><option value="instagram">Caption Instagram</option><option value="toko">Deskripsi produk di toko</option></select></label></div>
+<div class="field-pair"><label>Jadwal<select id="routine-jenis"><option value="harian">Setiap hari</option><option value="mingguan">Setiap minggu</option><option value="bulanan">Setiap bulan</option></select></label><label>Jam<input id="routine-jam" type="time" value="07:30" required></label></div>
+<label id="routine-hari-box" hidden><span id="routine-hari-label">Hari</span><select id="routine-hari"></select></label>
+<label>Tujuan promosi<input id="routine-goal" maxlength="300" placeholder="Contoh: pesanan nasi kotak minggu ini"></label>
+<label>Informasi yang harus disebutkan <small>opsional</small><textarea id="routine-facts" maxlength="1500" rows="3" placeholder="Harga, syarat, area antar…"></textarea></label>
+<label class="consent"><input id="routine-live" type="checkbox"> Izinkan rutinitas ini memakai API berbayar saat dijalankan. Tanpa izin ini, naskah disusun dengan mode contoh (tanpa biaya).</label>
+<div class="form-bottom"><span class="hint">Hasil selalu masuk daftar draf untuk ditinjau.</span><button id="routine-save" type="submit">Simpan rutinitas</button><button id="routine-cancel" class="text-button" type="button" hidden>Batal ubah</button></div>
+</fieldset></form>
+<p id="routine-error" class="callout" hidden></p>
+<div id="routine-list" class="routine-list"><p class="hint">Memuat rutinitas…</p></div>
+</section>
 <footer><span>Rekan Kantor · SolusiBisnis.com</span><span>Dibuat untuk langkah nyata pelaku UMKM.</span></footer>
 </main><noscript><p class="notice">Aktifkan JavaScript untuk menggunakan Rekan Kantor.</p></noscript>
 </body></html>

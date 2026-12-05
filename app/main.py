@@ -57,11 +57,18 @@ async def lifespan(app):
     db.init()
     db.recover_tasks()
     engine.room = engine.Room()
+    global _penjadwal
+    # Rutinitas diperiksa tiap menit. Tugas ini hidup terus, jadi TIDAK masuk _background
+    # (kumpulan tugas yang memang berakhir dan ditunggu saat aplikasi dihentikan).
+    _penjadwal = asyncio.create_task(_penjadwal_rutin())
     print(f"[Rekan Kantor] Mode: {llm.get_mode()} | Data: {config.DATA_DIR}")
     try:
         yield
     finally:
         engine.room.stopping = True
+        if _penjadwal is not None:
+            _penjadwal.cancel()
+            await asyncio.gather(_penjadwal, return_exceptions=True)
         pending = list(_background)
         for task in pending:
             task.cancel()
@@ -108,6 +115,19 @@ async def validation_error(request, exc):
         for error in exc.errors()]})
 
 _background = set()
+_penjadwal: asyncio.Task | None = None
+
+
+async def _penjadwal_rutin():
+    """Pemeriksa rutinitas tiap menit. Satu pemeriksaan gagal tidak boleh mematikan aplikasi."""
+    while True:
+        try:
+            await business.periksa_rutinitas()
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            print('[Rutinitas] pemeriksaan gagal:', type(error).__name__)
+        await asyncio.sleep(60)
 
 
 def spawn(coro):

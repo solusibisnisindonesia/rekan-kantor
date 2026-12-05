@@ -1,5 +1,25 @@
 # Perubahan Rekan Kantor
 
+## Rutinitas — kerja berulang terjadwal
+
+- **Bagian baru "Rutinitas"** di halaman usaha: atur **judul**, **kanal**, **tujuan**, dan **informasi yang
+  harus disebutkan**, lalu pilih jadwal **setiap hari / setiap minggu / setiap bulan** beserta jamnya.
+  Pada jadwal itu aplikasi menyiapkan naskah promosi sendiri — hasilnya masuk daftar draf dan **tetap
+  menunggu persetujuan Anda**, persis seperti pembuatan promosi manual.
+- **Sekali per periode.** Rutin berjalan sekali sehari, sekali seminggu, atau sekali sebulan. Tidak ada
+  penumpukan naskah walau aplikasi lama tidak dibuka.
+- **Jadwal terlewat dikejar sekali.** Aplikasi ini hanya hidup saat dibuka; jadwal yang bolong dijalankan
+  sekali saat aplikasi hidup lagi dan ditandai **terlambat** pada kartunya — bukan berkali-kali berturut-turut.
+- **Tanpa biaya diam-diam.** Rutin hanya memakai API berbayar bila Anda **memberi izin** pada rutin itu
+  (kotak centang di formulirnya). Tanpa izin, naskah disusun **mode contoh** (tanpa biaya) dan kartunya
+  menyatakan *Mode contoh (tanpa biaya)*. **Batas biaya bulanan** tetap berlaku: bila batas tercapai,
+  rutin dihentikan dan alasannya dicatat di kartu — dan penolakan itu **bukan** berarti sudah dijalankan.
+- Tombol **Jalankan sekarang** untuk mencoba tanpa menunggu jadwal, plus **Ubah** dan **Hapus**.
+- Uji bertambah: **71 uji Python** (15 khusus Rutinitas), **40 pemeriksaan** `tests/check.py`, dan
+  **37 uji antarmuka Node**.
+
+## 1.4.0 — Pagu biaya bulanan, contoh gaya, uji otomatis
+
 ## 1.4.0 — Pagu biaya bulanan, contoh gaya, uji otomatis
 
 - **Batas biaya bulanan (pagu).** Isi di **Kantor & pengaturan AI → Setelan → Batas biaya bulanan**: batas dalam dolar dan persen kapan peringatan muncul (bawaan 80%). Pada 100% batas, pembuatan promosi berbayar baru **dihentikan** sampai batas dinaikkan; **mode contoh/simulasi tidak pernah dihentikan**, jadi Anda tidak terkunci dari aplikasinya sendiri. Biaya dihitung dari catatan pemakaian bulan berjalan; biaya yang belum diketahui dilaporkan terpisah dan **tidak** dianggap nol. Keadaannya tampil di panel **Pemakaian** dan di halaman usaha.

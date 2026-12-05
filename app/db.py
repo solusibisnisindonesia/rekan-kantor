@@ -75,6 +75,22 @@ CREATE TABLE IF NOT EXISTS tasks (
     created_at TEXT,
     updated_at TEXT
 );
+CREATE TABLE IF NOT EXISTS routines (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL DEFAULT '',
+    channel TEXT DEFAULT 'whatsapp',
+    goal TEXT DEFAULT '',
+    facts TEXT DEFAULT '',
+    jenis TEXT DEFAULT 'harian',
+    jam TEXT DEFAULT '07:30',
+    hari INTEGER,
+    aktif INTEGER DEFAULT 1,
+    izinkan_biaya INTEGER DEFAULT 0,
+    last_run_at TEXT DEFAULT '',
+    last_note TEXT DEFAULT '',
+    created_at TEXT,
+    updated_at TEXT
+);
 CREATE TABLE IF NOT EXISTS settings (
     k TEXT PRIMARY KEY,
     v TEXT DEFAULT ''
@@ -578,4 +594,63 @@ def usage_month(month=None):
         'panggilan': int(panggilan.get('panggilan') or 0),
         'panggilan_simulasi': int(panggilan.get('panggilan_simulasi') or 0),
     }
+# ── Rutinitas: kerja berulang terjadwal ──────────────────────────────────────
 
+ROUTINE_LIMITS = {'title': 120, 'channel': 20, 'goal': 300, 'facts': 1500}
+
+
+def _rutin_row(row):
+    if not row:
+        return None
+    data = dict(row)
+    data['aktif'] = bool(data.get('aktif', 1))
+    data['izinkan_biaya'] = bool(data.get('izinkan_biaya', 0))
+    return data
+
+
+def list_routines():
+    return [_rutin_row(r) for r in _all("SELECT * FROM routines ORDER BY id ASC")]
+
+
+def get_routine(routine_id):
+    return _rutin_row(_one("SELECT * FROM routines WHERE id=?", (routine_id,)))
+
+
+def simpan_rutin(routine_id, values, sekarang):
+    """Tambah (routine_id None) atau ubah satu rutin. Jadwalnya sudah diperiksa di app/routines.py."""
+    isi = {kunci: str(values.get(kunci) or '').strip()[:batas] for kunci, batas in ROUTINE_LIMITS.items()}
+    if not isi['title']:
+        raise ValueError('Judul rutinitas wajib diisi.')
+    aktif = 1 if values.get('aktif', True) else 0
+    izin = 1 if values.get('izinkan_biaya', False) else 0
+    if routine_id is None:
+        baru = _run(
+            "INSERT INTO routines (title,channel,goal,facts,jenis,jam,hari,aktif,izinkan_biaya,created_at,updated_at)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (isi['title'], isi['channel'], isi['goal'], isi['facts'], values['jenis'], values['jam'],
+             values.get('hari'), aktif, izin, sekarang, sekarang))
+        return get_routine(baru)
+    _run(
+        "UPDATE routines SET title=?,channel=?,goal=?,facts=?,jenis=?,jam=?,hari=?,aktif=?,izinkan_biaya=?,"
+        " updated_at=? WHERE id=?",
+        (isi['title'], isi['channel'], isi['goal'], isi['facts'], values['jenis'], values['jam'],
+         values.get('hari'), aktif, izin, sekarang, routine_id))
+    return get_routine(routine_id)
+
+
+def catat_rutin(routine_id, catatan, sekarang):
+    """Tulis catatan TANPA menandai sudah dijalankan (mis. saat dihentikan batas biaya)."""
+    _run("UPDATE routines SET last_note=?, updated_at=? WHERE id=?",
+         (str(catatan or '')[:300], sekarang, routine_id))
+
+
+def tandai_rutin_jalan(routine_id, catatan, sekarang):
+    _run("UPDATE routines SET last_run_at=?, last_note=?, updated_at=? WHERE id=?",
+         (sekarang, str(catatan or '')[:300], sekarang, routine_id))
+
+
+def hapus_rutin(routine_id):
+    if not _one("SELECT id FROM routines WHERE id=?", (routine_id,)):
+        return False
+    _run("DELETE FROM routines WHERE id=?", (routine_id,))
+    return True

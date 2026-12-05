@@ -129,7 +129,7 @@ async function refresh(fillProfile = false) {
     for (const [key,value] of Object.entries(overview.profile)) profileForm.elements[key].value = value;
     profileDirty = false; $('profile-status').textContent = 'Profil usaha tersimpan.';
   }
-  renderMode(); renderHistory(); renderPagu(); renderStyles();
+  renderMode(); renderHistory(); renderPagu(); renderStyles(); renderRoutines();
 }
 function showDraft(data) {
   draft = data;
@@ -149,6 +149,117 @@ function showDraft(data) {
   }
   controls();
 }
+/* ── Rutinitas: kerja berulang terjadwal ─────────────────────────────────
+   Rutinitas hanya MENYIAPKAN draf; persetujuan tetap milik pengguna, dan batas biaya
+   tetap berlaku. Tanpa izin khusus, rutin tidak memakai API berbayar. */
+const HARI_NAMA = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+let routineEditId = null;
+function routineHariSync() {
+  const jenis = $('routine-jenis').value, kotak = $('routine-hari-box'), pilih = $('routine-hari');
+  kotak.hidden = jenis === 'harian';
+  if (jenis === 'mingguan') {
+    $('routine-hari-label').textContent = 'Hari';
+    pilih.replaceChildren(...HARI_NAMA.map((nama, i) => {
+      const opsi = document.createElement('option'); opsi.value = String(i); opsi.textContent = nama; return opsi;
+    }));
+  } else if (jenis === 'bulanan') {
+    $('routine-hari-label').textContent = 'Tanggal';
+    pilih.replaceChildren(...Array.from({length:28}, (_, i) => {
+      const opsi = document.createElement('option'); opsi.value = String(i + 1); opsi.textContent = 'Tanggal ' + (i + 1); return opsi;
+    }));
+  }
+}
+function resetRoutineForm() {
+  routineEditId = null;
+  $('routine-form').reset();
+  $('routine-jam').value = '07:30';
+  $('routine-save').textContent = 'Simpan rutinitas';
+  $('routine-cancel').hidden = true;
+  $('routine-error').hidden = true;
+  routineHariSync();
+}
+function mulaiUbahRutin(rutin) {
+  routineEditId = rutin.id;
+  $('routine-title').value = rutin.title || '';
+  $('routine-channel').value = rutin.channel || 'whatsapp';
+  $('routine-goal').value = rutin.goal || '';
+  $('routine-facts').value = rutin.facts || '';
+  $('routine-jenis').value = rutin.jenis || 'harian';
+  $('routine-jam').value = rutin.jam || '07:30';
+  routineHariSync();
+  if (rutin.hari !== null && rutin.hari !== undefined) $('routine-hari').value = String(rutin.hari);
+  $('routine-live').checked = !!rutin.izinkan_biaya;
+  $('routine-save').textContent = 'Simpan perubahan';
+  $('routine-cancel').hidden = false;
+  $('routine-error').hidden = true;
+  $('routines').scrollIntoView({block:'start'});
+}
+function routineBody() {
+  const jenis = $('routine-jenis').value;
+  const body = {title: $('routine-title').value.trim(), channel: $('routine-channel').value,
+                goal: $('routine-goal').value.trim(), facts: $('routine-facts').value.trim(),
+                jenis, jam: $('routine-jam').value || '07:30', aktif: true,
+                izinkan_biaya: $('routine-live').checked};
+  if (jenis !== 'harian') body.hari = Number($('routine-hari').value);
+  return body;
+}
+function renderRoutines() {
+  const list = $('routine-list');
+  const routines = overview?.routines || [];
+  list.replaceChildren();
+  if (!routines.length) {
+    const p = document.createElement('p'); p.className = 'hint';
+    p.textContent = 'Belum ada rutinitas. Buat satu: misalnya naskah promosi setiap Senin pagi.';
+    list.append(p); return;
+  }
+  for (const rutin of routines) {
+    const item = document.createElement('div'); item.className = 'routine-item';
+    const judul = document.createElement('h3'); judul.textContent = rutin.title;
+    const meta = document.createElement('p'); meta.className = 'routine-meta';
+    meta.textContent = rutin.jadwal + ' · ' + channels[rutin.channel] + ' · ' + (rutin.aktif ? 'Aktif' : 'Nonaktif')
+      + (rutin.izinkan_biaya ? ' · Boleh memakai AI berbayar' : ' · Mode contoh (tanpa biaya)');
+    const jejak = document.createElement('p'); jejak.className = 'hint';
+    jejak.textContent = (rutin.last_run_at ? 'Terakhir jalan ' + rutin.last_run_at : 'Belum pernah dijalankan.')
+      + (rutin.last_note ? ' — ' + rutin.last_note : '') + ' · Jadwal berikutnya: ' + rutin.berikut;
+    const aksi = document.createElement('div'); aksi.className = 'routine-actions';
+    const jalan = document.createElement('button'); jalan.type = 'button'; jalan.textContent = 'Jalankan sekarang';
+    jalan.addEventListener('click', () => action(async () => {
+      const hasil = await api('/routines/' + rutin.id + '/run', 'POST');
+      await refresh();
+      if (hasil.hasil && hasil.hasil.draft_id) showDraft(await api('/drafts/' + hasil.hasil.draft_id));
+      notice('Draf disusun dari rutinitas. Periksa dan setujui di panel Tinjau.');
+      $('result').scrollIntoView({block:'start'});
+    }));
+    const ubah = document.createElement('button'); ubah.type = 'button'; ubah.className = 'secondary'; ubah.textContent = 'Ubah';
+    ubah.addEventListener('click', () => mulaiUbahRutin(rutin));
+    const hapus = document.createElement('button'); hapus.type = 'button'; hapus.className = 'text-button'; hapus.textContent = 'Hapus';
+    hapus.addEventListener('click', () => {
+      if (!window.confirm('Hapus rutinitas "' + rutin.title + '"? Naskah yang sudah tersusun tetap aman.')) return;
+      action(async () => { await api('/routines/' + rutin.id + '/remove', 'POST'); await refresh(); notice('Rutinitas dihapus.'); });
+    });
+    aksi.append(jalan, ubah, hapus);
+    item.append(judul, meta, jejak, aksi);
+    list.append(item);
+  }
+}
+
+$('routine-form').addEventListener('submit', event => {
+  event.preventDefault();
+  $('routine-error').hidden = true;
+  const body = routineBody();
+  if (!body.title) { $('routine-error').textContent = 'Judul rutinitas wajib diisi.'; $('routine-error').hidden = false; return; }
+  action(async () => {
+    const ubah = routineEditId;
+    await api(ubah ? '/routines/' + ubah : '/routines', ubah ? 'PUT' : 'POST', body);
+    resetRoutineForm();
+    await refresh();
+    notice(ubah ? 'Rutinitas diperbarui.' : 'Rutinitas disimpan. Sobis akan menyiapkan naskahnya sesuai jadwal.');
+  });
+});
+$('routine-jenis').addEventListener('change', routineHariSync);
+$('routine-cancel').addEventListener('click', resetRoutineForm);
+routineHariSync();
+
 profileForm.addEventListener('input', () => { profileDirty = true; $('profile-status').textContent = 'Perubahan profil belum disimpan.'; controls(); });
 profileForm.addEventListener('submit', event => { event.preventDefault();
   const body = Object.fromEntries(new FormData(profileForm));

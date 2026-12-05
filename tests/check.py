@@ -170,8 +170,32 @@ async def main():
         ok(len(hasil["examples"]) == 1 and bool(hasil["examples"][0]["excerpt"]),
            "versi yang disetujui menjadi contoh gaya")
         ok(bool(business.contoh_gaya()), "penggalan gaya siap dipakai sebagai acuan")
+        print("\n13) Rutinitas")
+        rutin = (await client.post("/api/business/routines", json={
+            "title": "Promo menu Senin", "channel": "whatsapp", "goal": "Pesan nasi kotak",
+            "facts": "Rp25.000 per kotak.", "jenis": "mingguan", "jam": "07:30", "hari": 0, "aktif": True})).json()["routine"]
+        ok(rutin["jadwal"] == "Setiap Senin, 07:30", "jadwal dibaca dalam bahasa awam")
+        ok(rutin["izinkan_biaya"] is False, "rutin baru tidak diizinkan memakai API berbayar")
+        ngawur = await client.post("/api/business/routines", json={"title": "Jam salah", "channel": "whatsapp",
+                                                                  "jenis": "harian", "jam": "25:00"})
+        ok(ngawur.status_code == 422, "jam ngawur ditolak")
+        hasil = (await client.post("/api/business/routines/" + str(rutin["id"]) + "/run")).json()["hasil"]
+        draf_rutin = (await client.get("/api/business/drafts/" + str(hasil["draft_id"]))).json()
+        ok(draf_rutin["approved_version"] is None, "naskah rutin tetap menunggu persetujuan manusia")
+        kartu = (await client.get("/api/business/routines")).json()["routines"][0]
+        ok(bool(kartu["last_run_at"]) and "menunggu persetujuan" in kartu["last_note"],
+           "jalan terakhir dan catatannya tampak di kartu rutin")
 
-    print("\n13) Hapus riwayat")
+        from datetime import datetime as _dt
+        ok(await business.periksa_rutinitas(_dt(2026, 12, 7, 6, 30)) == [], "sebelum jamnya, rutin tidak jalan")
+        lewat = await business.periksa_rutinitas(_dt(2026, 12, 7, 9, 0))
+        ok(len(lewat) == 1 and "terlambat" in lewat[0]["pesan"], "jadwal terlewat dikejar sekali dan ditandai terlambat")
+        ok(await business.periksa_rutinitas(_dt(2026, 12, 7, 9, 5)) == [],
+           "sekali per periode: minggu yang sama tidak diulang")
+        hapus = await client.post("/api/business/routines/" + str(rutin["id"]) + "/remove")
+        ok(hapus.status_code == 200 and hapus.json()["routines"] == [], "rutinitas bisa dihapus")
+
+    print("\n14) Hapus riwayat")
     db.clear_messages()
     ok(len(db.get_messages(10)) == 0, "hapus riwayat bekerja")
 

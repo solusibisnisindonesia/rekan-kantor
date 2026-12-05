@@ -7,7 +7,9 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from . import budget, config, db, llm
+from datetime import datetime
+
+from . import budget, config, db, llm, routines
 
 router = APIRouter(prefix='/api/business')
 _generating = asyncio.Lock()
@@ -92,7 +94,7 @@ async def overview():
         JOIN business_versions v ON v.draft_id=d.id GROUP BY d.id ORDER BY d.id DESC''')
     for draft in drafts:
         draft['brief'] = json.loads(draft.pop('brief_json'))
-    return {'profile': profile(), 'drafts': drafts, 'mode': llm.get_mode(),
+    return {'profile': profile(), 'drafts': drafts, 'routines': rutin_state()['routines'], 'mode': llm.get_mode(),
             'examples': daftar_contoh(), 'example_limit': db.MAX_STYLE_EXAMPLES,
             'pagu': budget.sekarang(llm.get_mode())}
 
@@ -251,3 +253,131 @@ async def download(draft_id: int):
     text = f"{draft['profile']['name']} · {source} · versi {version['version']}\n\n{version['content']}\n"
     return Response(text, media_type='text/plain; charset=utf-8',
                     headers={'Content-Disposition': f'attachment; filename="promosi-{draft_id}-v{version["version"]}.txt"'})
+# ── Rutinitas: kerja berulang terjadwal ──────────────────────────────────────
+#
+# Rutinitas hanya MENYIAPKAN naskah. Naskah itu masuk daftar draf seperti biasa dan tetap
+# menunggu persetujuan manusia; batas biaya bulanan tetap berlaku. Rutin yang jatuh tempo
+# dijalankan sekali per periode (lihat app/routines.py).
+
+
+class Routine(Payload):
+    title: str = Field(min_length=1, max_length=120)
+    channel: Literal['whatsapp', 'instagram', 'toko'] = 'whatsapp'
+    goal: str = Field(default='', max_length=300)
+    facts: str = Field(default='', max_length=1500)
+    jenis: Literal['harian', 'mingguan', 'bulanan'] = 'harian'
+    jam: str = Field(default='07:30', max_length=5)
+    hari: int | None = Field(default=None, ge=0, le=28)
+    aktif: bool = True
+    izinkan_biaya: bool = False
+
+
+def _nilai_rutin(payload):
+    """Jadwal diperiksa di app/routines.py supaya aturannya sama dengan uji."""
+    try:
+        jenis, jam, hari = routines.validasi(payload.jenis, payload.jam, payload.hari)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
+    return {'title': payload.title, 'channel': payload.channel, 'goal': payload.goal,
+            'facts': payload.facts, 'jenis': jenis, 'jam': jam, 'hari': hari,
+            'aktif': payload.aktif, 'izinkan_biaya': payload.izinkan_biaya}
+
+
+def _rutin_lengkap(rutin, sekarang=None):
+    sekarang = sekarang or datetime.now()
+    return {**rutin, 'jadwal': routines.ringkas_jadwal(rutin),
+            'berikut': routines.jadwal_berikut_teks(rutin, sekarang)}
+
+
+def rutin_state(sekarang=None):
+    sekarang = sekarang or datetime.now()
+    return {'routines': [_rutin_lengkap(r, sekarang) for r in db.list_routines()]}
+
+
+@router.get('/routines')
+async def list_routines():
+    return rutin_state()
+
+
+@router.post('/routines', status_code=201)
+async def buat_rutin(payload: Routine):
+    nilai = _nilai_rutin(payload)
+    try:
+        rutin = db.simpan_rutin(None, nilai, db.now())
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
+    return {'routine': _rutin_lengkap(rutin), **rutin_state()}
+
+
+@router.put('/routines/{routine_id}')
+async def ubah_rutin(routine_id: int, payload: Routine):
+    if not db.get_routine(routine_id):
+        raise HTTPException(404, 'Rutinitas tidak ditemukan.')
+    nilai = _nilai_rutin(payload)
+    try:
+        rutin = db.simpan_rutin(routine_id, nilai, db.now())
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
+    return {'routine': _rutin_lengkap(rutin), **rutin_state()}
+
+
+@router.post('/routines/{routine_id}/remove')
+async def hapus_rutin(routine_id: int):
+    if not db.hapus_rutin(routine_id):
+        raise HTTPException(404, 'Rutinitas tidak ditemukan.')
+    return {'ok': True, **rutin_state()}
+
+
+async def siapkan_dari_rutin(rutin, terlambat=False, sekarang=None):
+    """Susun satu draf dari rutinitas. Persetujuan tetap milik pengguna; pagu biaya berlaku."""
+    sekarang = sekarang or datetime.now()
+    waktu = sekarang.strftime(routines.BENTUK_WAKTU)
+    p = profile()
+    if not p:
+        db.catat_rutin(rutin['id'], 'dihentikan: profil usaha belum diisi', waktu)
+        return {'ok': False, 'pesan': 'Profil usaha belum diisi.'}
+    mode = llm.get_mode()
+    catatan_izin = ''
+    if mode == 'live' and not (rutin.get('izinkan_biaya') and llm.get_api_key()):
+        # Tanpa izin khusus rutin, naskah disusun mode contoh supaya tidak ada biaya diam-diam.
+        mode, catatan_izin = 'mock', 'belum diizinkan memakai API berbayar → naskah contoh; '
+    pagu = budget.sekarang(mode)
+    if not pagu['boleh']:
+        db.catat_rutin(rutin['id'], 'dihentikan: ' + str(pagu['pesan'])[:180], waktu)
+        return {'ok': False, 'pesan': pagu['pesan']}
+    brief = {'channel': rutin['channel'], 'goal': rutin['goal'] or rutin['title'], 'facts': rutin['facts']}
+    content = await generate(p, brief, mode)
+    with db._lock:
+        conn = db.get_conn()
+        with conn:
+            draft_id = conn.execute('INSERT INTO business_drafts(profile_json,brief_json,created_at) VALUES(?,?,?)',
+                                    (json.dumps(p, ensure_ascii=False), json.dumps(brief, ensure_ascii=False),
+                                     db.now())).lastrowid
+            conn.execute('INSERT INTO business_versions VALUES(?,?,?,?,?)',
+                         (draft_id, 1, content, mode, db.now()))
+    catatan = ('terlambat · ' if terlambat else '') + catatan_izin + 'draf versi 1 disusun, menunggu persetujuan'
+    db.tandai_rutin_jalan(rutin['id'], catatan, waktu)
+    return {'ok': True, 'draft_id': draft_id, 'pesan': catatan}
+
+
+@router.post('/routines/{routine_id}/run')
+async def jalankan_rutin(routine_id: int):
+    rutin = db.get_routine(routine_id)
+    if not rutin:
+        raise HTTPException(404, 'Rutinitas tidak ditemukan.')
+    hasil = await siapkan_dari_rutin(rutin)
+    if not hasil.get('ok'):
+        raise HTTPException(409, hasil.get('pesan') or 'Rutinitas belum dapat dijalankan.')
+    return {'hasil': hasil, **rutin_state()}
+
+
+async def periksa_rutinitas(sekarang=None):
+    """Jalankan rutin yang jatuh tempo (termasuk jadwal yang terlewat), sekali per periode."""
+    sekarang = sekarang or datetime.now()
+    jalan = []
+    for rutin in db.list_routines():
+        perlu, terlambat = routines.perlu_jalan(rutin, sekarang)
+        if perlu:
+            hasil = await siapkan_dari_rutin(rutin, terlambat=terlambat, sekarang=sekarang)
+            jalan.append({'rutin': rutin['title'], **hasil})
+    return jalan

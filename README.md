@@ -46,6 +46,23 @@ Sudah punya naskah yang Anda suka? Setujui versi itu, lalu tekan **Pakai sebagai
 - **Cabut** kapan saja. Mencabut contoh tidak menghapus naskahnya.
 - Contoh gaya ikut dikirim ke penyedia AI saat membuat naskah mode Live, karena itu **gunakan contoh yang tidak memuat data rahasia**.
 
+## Rutinitas: Sobis menyiapkan, Anda menyetujui
+
+Di halaman usaha ada bagian **Rutinitas**. Isi judul, kanal, tujuan, dan informasi yang harus disebutkan,
+lalu pilih jadwalnya:
+
+- **satu kali per periode** — sekali sehari, sekali seminggu, atau sekali sebulan;
+- jadwal yang **terlewat dikejar sekali** saat aplikasi dibuka lagi dan ditandai *terlambat*
+  (aplikasi ini hanya hidup saat dibuka, tidak berjalan diam-diam di belakang);
+- naskah hasil rutin masuk ke daftar draf dan **tetap menunggu persetujuan Anda** — tidak ada
+  naskah yang terkirim atau disetujui sendiri;
+- **tanpa biaya diam-diam**: rutin hanya memakai API berbayar bila Anda memberi izin pada rutin itu.
+  Tanpa izin, naskahnya disusun dengan mode contoh. **Batas biaya bulanan** tetap berlaku, dan bila
+  batas tercapai rutin berhenti dengan alasan yang dicatat di kartunya.
+
+Tombol **Jalankan sekarang** berguna untuk mencoba tanpa menunggu jadwal, dan **Ubah/Hapus** ada di
+setiap kartu rutin.
+
 ## Batas biaya AI
 
 Mode Live memakai kunci API dan saldo Anda sendiri. Supaya tagihan tidak membengkak tanpa terasa, isi batas bulanan di **Kantor & pengaturan AI → Setelan → Batas biaya bulanan**:
