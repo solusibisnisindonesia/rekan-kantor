@@ -31,8 +31,6 @@
 
 ## 1.4.0 — Pagu biaya bulanan, contoh gaya, uji otomatis
 
-## 1.4.0 — Pagu biaya bulanan, contoh gaya, uji otomatis
-
 - **Batas biaya bulanan (pagu).** Isi di **Kantor & pengaturan AI → Setelan → Batas biaya bulanan**: batas dalam dolar dan persen kapan peringatan muncul (bawaan 80%). Pada 100% batas, pembuatan promosi berbayar baru **dihentikan** sampai batas dinaikkan; **mode contoh/simulasi tidak pernah dihentikan**, jadi Anda tidak terkunci dari aplikasinya sendiri. Biaya dihitung dari catatan pemakaian bulan berjalan; biaya yang belum diketahui dilaporkan terpisah dan **tidak** dianggap nol. Keadaannya tampil di panel **Pemakaian** dan di halaman usaha.
 - **Contoh gaya saya.** Setujui satu versi naskah, lalu tekan **Pakai sebagai contoh gaya**. Naskah berikutnya (mode AI) mengikuti gaya tulisan itu — panjang kalimat, sapaan, dan kerangkanya — tanpa menyalin isinya. Maksimal 5 contoh, bisa dicabut kapan saja; mencabut contoh tidak menghapus naskahnya.
 - **Uji otomatis di GitHub** (`.github/workflows/uji.yml`): `unittest discover` (52 uji), `tests/check.py` (31 pemeriksaan), dan uji antarmuka Node (34 uji) berjalan pada setiap dorongan dan permintaan tarik. Sebelumnya uji hanya berjalan bila dijalankan manual.
